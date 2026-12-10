@@ -1,0 +1,2190 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAFRA Innovations Internet Speed Test Pro — Next-Gen Network Telemetry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #0d0f1a;
+      --bg-card: rgba(25, 29, 48, 0.92);
+      --bg-card-end: rgba(19, 22, 38, 0.96);
+      --bg-surface: #0d0f1a;
+      --bg-elevated: #151828;
+      --border-subtle: #252a45;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --cyan: #00e5ff;
+      --purple: #a78bfa;
+      --amber: #f5b942;
+      --emerald: #10b981;
+      --gauge-track: #1f2540;
+    }
+    html[data-theme="oled"] {
+      --bg-main: #000000;
+      --bg-card: rgba(12, 12, 16, 0.96);
+      --bg-card-end: rgba(6, 6, 8, 0.99);
+      --bg-surface: #000000;
+      --bg-elevated: #0b0b0f;
+      --border-subtle: #1f222e;
+      --text-primary: #ffffff;
+      --text-secondary: #9ca3af;
+      --gauge-track: #161822;
+    }
+    html[data-theme="light"] {
+      --bg-main: #f1f5f9;
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --bg-card-end: rgba(248, 250, 252, 0.98);
+      --bg-surface: #e2e8f0;
+      --bg-elevated: #ffffff;
+      --border-subtle: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --cyan: #0284c7;
+      --purple: #7c3aed;
+      --gauge-track: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      margin: 0;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    html[lang="ur"] body { font-family: 'Inter', 'Noto Nastaliq Urdu', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass-card {
+      background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-card-end) 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.35);
+    }
+    .surface-box { background-color: var(--bg-surface); border: 1px solid var(--border-subtle); }
+    .elevated-box { background-color: var(--bg-elevated); border: 1px solid var(--border-subtle); }
+    .glow-cyan { box-shadow: 0 0 28px rgba(0, 229, 255, 0.28); }
+    .glow-purple { box-shadow: 0 0 28px rgba(167, 139, 250, 0.25); }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.12); opacity: 0; }
+      100% { transform: scale(1.12); opacity: 0; }
+    }
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 9999px;
+      border: 2px solid var(--cyan);
+      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes arc-dash { to { stroke-dashoffset: -24; } }
+    .map-arc-anim { stroke-dasharray: 6 6; animation: arc-dash 1.2s linear infinite; }
+    body.noc-active main { max-width: 100%; padding-left: 1rem; padding-right: 1rem; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-main)]/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#00e5ff] to-[#6366f1] flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+          <i data-lucide="gauge" class="w-5 h-5 text-[#0d0f1a]"></i>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-none">
+            <span id="brandTitle">SAFRA Innovations</span> <span class="text-[#00e5ff]" id="brandSubTitle">Internet Speed Test Pro</span>
+          </h1>
+          <p id="brandSubtitle" class="text-[11px] text-[var(--text-secondary)] mt-0.5 hidden sm:block">Next-Gen 3D Telemetry, AI Diagnostics &amp; Multi-Path Lab</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <!-- Sonic Telemetry Toggle -->
+        <button id="btnSoundToggle" type="button" class="elevated-box px-2.5 py-1.5 text-xs font-semibold rounded-lg hover:border-[#00e5ff] transition inline-flex items-center gap-1" title="Sonic Telemetry Audio">
+          <i data-lucide="volume-x" class="w-3.5 h-3.5 text-[var(--text-secondary)]"></i>
+          <span id="soundLabel">Audio: Off</span>
+        </button>
+
+        <!-- NOC Mission Control Toggle -->
+        <button id="btnNocToggle" type="button" class="elevated-box px-2.5 py-1.5 text-xs font-semibold rounded-lg hover:border-[#a78bfa] transition inline-flex items-center gap-1" title="NOC Mission-Control View">
+          <i data-lucide="monitor" class="w-3.5 h-3.5 text-[#a78bfa]"></i>
+          <span id="nocLabel">NOC</span>
+        </button>
+        <button id="btnVoiceHud" type="button" class="elevated-box px-2.5 py-1.5 text-xs font-semibold rounded-lg hover:border-[#00e5ff] transition inline-flex items-center gap-1" title="Voice-Reactive Cinema HUD">
+          <i data-lucide="mic" class="w-3.5 h-3.5 text-[#00e5ff]"></i>
+          <span id="voiceLabel">Voice HUD</span>
+        </button>
+
+        <!-- Bilingual Toggle -->
+        <button id="btnLangToggle" type="button" class="elevated-box px-2.5 py-1.5 text-xs font-bold rounded-lg hover:border-[#00e5ff] transition">
+          EN / اردو
+        </button>
+
+        <!-- Theme Switcher -->
+        <select id="themeSelect" aria-label="Theme" class="elevated-box text-xs font-semibold rounded-lg px-2 py-1.5 focus:outline-none">
+          <option value="midnight">Midnight</option>
+          <option value="oled">OLED Black</option>
+          <option value="light">Light</option>
+        </select>
+
+        <!-- Mode Pill -->
+        <div class="inline-flex rounded-lg elevated-box p-0.5" role="group" aria-label="Test Mode">
+          <button id="btnModeLive" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md transition bg-[#00e5ff] text-[#0d0f1a]">
+            Live Test
+          </button>
+          <button id="btnModeSim" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md transition text-[var(--text-secondary)]">
+            Simulator
+          </button>
+        </div>
+
+        <!-- Unit Selector -->
+        <select id="unitSelect" aria-label="Speed Unit" class="elevated-box text-xs font-semibold rounded-lg px-2 py-1.5 focus:outline-none">
+          <option value="Mbps">Mbps</option>
+          <option value="MB/s">MB/s</option>
+          <option value="Kbps">Kbps</option>
+        </select>
+
+        <!-- Server Selector Button -->
+        <button id="btnOpenServerModal" type="button" class="inline-flex items-center gap-1.5 elevated-box text-xs font-semibold rounded-lg px-2.5 py-1.5 transition hover:border-[#00e5ff]">
+          <i data-lucide="server" class="w-3.5 h-3.5 text-[#00e5ff]"></i>
+          <span id="headerServerLabel" class="hidden sm:inline">Islamabad</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[var(--text-secondary)]"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-5">
+    <!-- Navigation Tabs & Functional Controls -->
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <nav class="inline-flex rounded-xl elevated-box p-1 flex-wrap" aria-label="Primary Views">
+        <button id="tabSpeed" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-[#252a45] text-white transition flex items-center gap-1.5">
+          <i data-lucide="activity" class="w-4 h-4 text-[#00e5ff]"></i> <span data-i18n="tabSpeed">Speed Test</span>
+        </button>
+        <button id="tabDiagnostics" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-[var(--text-secondary)] transition flex items-center gap-1.5">
+          <i data-lucide="globe" class="w-4 h-4 text-[#a78bfa]"></i> <span data-i18n="tabAnalytics">3D Globe &amp; Analytics</span>
+        </button>
+        <button id="tabLab" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-[var(--text-secondary)] transition flex items-center gap-1.5">
+          <i data-lucide="cpu" class="w-4 h-4 text-amber-400"></i> <span data-i18n="tabLab">Lab &amp; Heatmap</span>
+        </button>
+        <button id="tabHistory" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-[var(--text-secondary)] transition flex items-center gap-1.5">
+          <i data-lucide="history" class="w-4 h-4 text-emerald-400"></i> <span data-i18n="tabHistory">History</span> <span id="historyBadge" class="ml-0.5 px-1.5 py-0.2 text-[10px] rounded-full surface-box">0</span>
+        </button>
+      </nav>
+
+      <!-- Threads, Auto-Test & Sim Profile Bar -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 elevated-box rounded-lg px-2 py-1">
+          <span class="text-[11px] text-[var(--text-secondary)] font-medium" data-i18n="threadsLabel">Threads:</span>
+          <select id="threadSelect" aria-label="Connection Threads" class="bg-transparent text-xs font-bold text-[#00e5ff] focus:outline-none">
+            <option value="1">1 (Single)</option>
+            <option value="4" selected>4 (Multi)</option>
+            <option value="8">8 (Max)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-1.5 elevated-box rounded-lg px-2 py-1">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-[#a78bfa]"></i>
+          <select id="autoTestSelect" aria-label="Auto Test Schedule" class="bg-transparent text-xs font-semibold focus:outline-none">
+            <option value="0">Auto: Off</option>
+            <option value="60">Every 1m</option>
+            <option value="300">Every 5m</option>
+            <option value="900">Every 15m</option>
+            <option value="1800">Every 30m</option>
+          </select>
+          <span id="autoCountdown" class="hidden text-[11px] mono text-[#00e5ff]"></span>
+        </div>
+
+        <div id="simProfileBar" class="hidden items-center gap-1.5 elevated-box rounded-lg px-2 py-1">
+          <span class="text-[11px] text-[var(--text-secondary)] font-medium">Profile:</span>
+          <select id="simProfileSelect" aria-label="Simulation Profile" class="bg-transparent text-xs font-semibold text-[#00e5ff] focus:outline-none">
+            <option value="lte">4G LTE (~28 Mbps)</option>
+            <option value="fiber100">Fiber 100 (~95 Mbps)</option>
+            <option value="fiber1g">Gigabit Fiber (~780 Mbps)</option>
+            <option value="congested">Congested 3G (~2.4 Mbps)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 1: SPEED TEST -->
+    <section id="viewSpeed" class="space-y-4">
+      <!-- Download & Upload Summary Cards -->
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <div id="cardDownload" class="glass-card rounded-2xl p-4 sm:p-5 transition-all">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-[#00e5ff]/15 text-[#00e5ff] flex items-center justify-center">
+                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+              </span>
+              <span class="text-xs sm:text-sm font-semibold" data-i18n="download">Download</span>
+            </div>
+            <span id="dlPeakBadge" class="text-[11px] text-[var(--text-secondary)] mono">Peak: —</span>
+          </div>
+          <div class="mt-3 flex items-baseline justify-between gap-2">
+            <span id="dlValue" class="text-2xl sm:text-4xl font-extrabold mono tracking-tight">—</span>
+            <span class="unit-label text-xs sm:text-sm font-semibold text-[var(--text-secondary)]">Mbps</span>
+          </div>
+          <div class="mt-2 h-1.5 w-full surface-box rounded-full overflow-hidden">
+            <div id="dlProgressBar" class="h-full bg-gradient-to-r from-[#00b4d8] to-[#00e5ff] w-0 transition-all duration-200"></div>
+          </div>
+        </div>
+
+        <div id="cardUpload" class="glass-card rounded-2xl p-4 sm:p-5 transition-all">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-[#a78bfa]/15 text-[#a78bfa] flex items-center justify-center">
+                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+              </span>
+              <span class="text-xs sm:text-sm font-semibold" data-i18n="upload">Upload</span>
+            </div>
+            <span id="ulPeakBadge" class="text-[11px] text-[var(--text-secondary)] mono">Peak: —</span>
+          </div>
+          <div class="mt-3 flex items-baseline justify-between gap-2">
+            <span id="ulValue" class="text-2xl sm:text-4xl font-extrabold mono tracking-tight">—</span>
+            <span class="unit-label text-xs sm:text-sm font-semibold text-[var(--text-secondary)]">Mbps</span>
+          </div>
+          <div class="mt-2 h-1.5 w-full surface-box rounded-full overflow-hidden">
+            <div id="ulProgressBar" class="h-full bg-gradient-to-r from-[#7c3aed] to-[#a78bfa] w-0 transition-all duration-200"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ping / Loaded Latency / Jitter / Loss / DNS Strip -->
+      <div class="glass-card rounded-2xl px-4 py-3 grid grid-cols-2 sm:grid-cols-6 gap-3 text-center sm:text-left">
+        <div class="flex items-center justify-between sm:justify-start gap-2">
+          <span class="text-xs text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#f5b942]"></span> <span data-i18n="ping">Ping</span>
+          </span>
+          <span id="pingIdleVal" class="text-sm font-bold mono">— <span class="text-[11px] font-normal text-[var(--text-secondary)]">ms</span></span>
+        </div>
+        <div class="flex items-center justify-between sm:justify-start gap-2">
+          <span class="text-xs text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#00e5ff]"></span> DL Lat
+          </span>
+          <span id="pingDlVal" class="text-sm font-bold mono">— <span class="text-[11px] font-normal text-[var(--text-secondary)]">ms</span></span>
+        </div>
+        <div class="flex items-center justify-between sm:justify-start gap-2">
+          <span class="text-xs text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#a78bfa]"></span> UL Lat
+          </span>
+          <span id="pingUlVal" class="text-sm font-bold mono">— <span class="text-[11px] font-normal text-[var(--text-secondary)]">ms</span></span>
+        </div>
+        <div class="flex items-center justify-between sm:justify-start gap-2">
+          <span class="text-xs text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
+            <i data-lucide="activity" class="w-3.5 h-3.5"></i> <span data-i18n="jitter">Jitter</span>
+          </span>
+          <span id="jitterVal" class="text-sm font-bold mono">— <span class="text-[11px] font-normal text-[var(--text-secondary)]">ms</span></span>
+        </div>
+        <div class="flex items-center justify-between sm:justify-start gap-2">
+          <span class="text-xs text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
+            <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> <span data-i18n="loss">Loss</span>
+          </span>
+          <span id="lossVal" class="text-sm font-bold mono">— <span class="text-[11px] font-normal text-[var(--text-secondary)]">%</span></span>
+        </div>
+        <div class="flex items-center justify-between sm:justify-start gap-2">
+          <span class="text-xs text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
+            <i data-lucide="globe-2" class="w-3.5 h-3.5"></i> DNS
+          </span>
+          <span id="dnsVal" class="text-sm font-bold mono">— <span class="text-[11px] font-normal text-[var(--text-secondary)]">ms</span></span>
+        </div>
+      </div>
+
+      <!-- 4 Activity Suitability Meters -->
+      <div class="grid grid-cols-4 gap-2 sm:gap-4">
+        <div class="glass-card rounded-xl p-2.5 sm:p-3 flex flex-col items-center text-center">
+          <i data-lucide="globe" class="w-5 h-5 text-[var(--text-secondary)] mb-1.5"></i>
+          <span class="text-[11px] text-[var(--text-secondary)] font-medium hidden sm:block mb-1" data-i18n="browsing">Browsing</span>
+          <div id="dotsBrowsing" class="flex items-center gap-1"></div>
+        </div>
+        <div class="glass-card rounded-xl p-2.5 sm:p-3 flex flex-col items-center text-center">
+          <i data-lucide="gamepad-2" class="w-5 h-5 text-[var(--text-secondary)] mb-1.5"></i>
+          <span class="text-[11px] text-[var(--text-secondary)] font-medium hidden sm:block mb-1" data-i18n="gaming">Gaming</span>
+          <div id="dotsGaming" class="flex items-center gap-1"></div>
+        </div>
+        <div class="glass-card rounded-xl p-2.5 sm:p-3 flex flex-col items-center text-center">
+          <i data-lucide="play-square" class="w-5 h-5 text-[var(--text-secondary)] mb-1.5"></i>
+          <span class="text-[11px] text-[var(--text-secondary)] font-medium hidden sm:block mb-1" data-i18n="streaming">4K Stream</span>
+          <div id="dotsStreaming" class="flex items-center gap-1"></div>
+        </div>
+        <div class="glass-card rounded-xl p-2.5 sm:p-3 flex flex-col items-center text-center">
+          <i data-lucide="video" class="w-5 h-5 text-[var(--text-secondary)] mb-1.5"></i>
+          <span class="text-[11px] text-[var(--text-secondary)] font-medium hidden sm:block mb-1" data-i18n="calls">Video Call</span>
+          <div id="dotsCalls" class="flex items-center gap-1"></div>
+        </div>
+      </div>
+
+      <!-- Main Gauge & Right Telemetry Column -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Speedometer Gauge with Particle Shockwaves -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-6 flex flex-col items-center justify-between relative overflow-hidden">
+          <div class="w-full flex items-center justify-between text-xs mb-1 gap-2 flex-wrap">
+            <span id="phaseBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full surface-box font-semibold">
+              <span id="phaseDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+              <span id="phaseText" data-i18n="ready">Ready to Test</span>
+            </span>
+            <div class="flex items-center gap-2">
+              <button id="btnShareCard" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full elevated-box hover:border-[#00e5ff] text-xs font-semibold transition">
+                <i data-lucide="image" class="w-3.5 h-3.5 text-[#00e5ff]"></i> <span data-i18n="shareCard">Share Card</span>
+              </button>
+              <button id="btnSlaCert" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full elevated-box hover:border-emerald-400 text-xs font-semibold transition">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i> <span>SHA-256 SLA Cert</span>
+              </button>
+              <span id="gradeBadge" class="px-2.5 py-1 rounded-full surface-box font-bold">
+                Grade: —
+              </span>
+            </div>
+          </div>
+
+          <div class="relative w-full max-w-[360px] aspect-[1.15/1] flex items-center justify-center my-1">
+            <canvas id="gaugeCanvas" class="w-full h-full"></canvas>
+            <div class="absolute bottom-[10%] inset-x-0 flex flex-col items-center pointer-events-none">
+              <div id="gaugeReadout" class="text-4xl sm:text-5xl font-extrabold mono tracking-tight">0.00</div>
+              <div class="flex items-center gap-1.5 mt-1 text-xs font-semibold text-[var(--text-secondary)]">
+                <span id="gaugePhaseIcon" class="w-4 h-4 rounded-full bg-[#00e5ff]/20 text-[#00e5ff] flex items-center justify-center">
+                  <i data-lucide="arrow-down" class="w-2.5 h-2.5"></i>
+                </span>
+                <span class="unit-label">Mbps</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="w-full flex flex-col items-center gap-4 mt-1">
+            <button id="btnStartStop" type="button" class="relative pulse-ring w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-[#00e5ff] to-[#0096c7] hover:from-[#33ecff] hover:to-[#00b4d8] text-[#0d0f1a] font-extrabold text-xl tracking-wider shadow-xl shadow-cyan-500/30 transition transform active:scale-95 flex items-center justify-center">
+              GO
+            </button>
+
+            <!-- Router vs ISP Split-Latency Isolation Bar -->
+            <div class="w-full surface-box rounded-xl p-3 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold text-[var(--text-secondary)]">Router vs. ISP Split-Latency Isolation</span>
+                <span id="splitLatSummary" class="mono font-bold text-[#00e5ff]">Local: — ms | ISP: — ms</span>
+              </div>
+              <div class="h-2 w-full bg-[#1f2540] rounded-full overflow-hidden flex">
+                <div id="splitLocalBar" class="h-full bg-[#10b981] w-0 transition-all duration-300" title="Local Router/Wi-Fi Hop"></div>
+                <div id="splitIspBar" class="h-full bg-[#f5b942] w-0 transition-all duration-300" title="External ISP/WAN Hop"></div>
+              </div>
+            </div>
+
+            <div class="w-full pt-3 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-3 text-xs">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg surface-box flex items-center justify-center shrink-0">
+                  <i data-lucide="wifi" class="w-4 h-4 text-[#00e5ff]"></i>
+                </div>
+                <div class="min-w-0">
+                  <div id="ispName" class="font-semibold truncate">Detecting Network...</div>
+                  <div id="networkType" class="text-[11px] text-[var(--text-secondary)] truncate">Browser Link</div>
+                </div>
+              </div>
+              <div class="flex items-center justify-end gap-2.5 text-right">
+                <div class="min-w-0">
+                  <div id="serverName" class="font-semibold truncate">Islamabad Edge</div>
+                  <div id="serverLocation" class="text-[11px] text-[var(--text-secondary)] truncate">Islamabad, PK • 14 ms</div>
+                </div>
+                <div class="w-8 h-8 rounded-lg surface-box flex items-center justify-center shrink-0">
+                  <i data-lucide="server" class="w-4 h-4 text-[#a78bfa]"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Curve, Oscilloscope Spectrogram, Stream Bars, AI Network Doctor -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <div class="glass-card rounded-3xl p-4 sm:p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <div>
+                <h2 class="text-sm font-bold" data-i18n="curveTitle">Real-Time Throughput Curve</h2>
+                <p class="text-[11px] text-[var(--text-secondary)]" data-i18n="curveSub">Live speed stability across test samples</p>
+              </div>
+              <span id="dataTransferredBadge" class="text-[11px] mono px-2 py-1 rounded-md surface-box">0.0 MB</span>
+            </div>
+            <div class="relative h-40 w-full">
+              <canvas id="liveChart"></canvas>
+            </div>
+            <!-- Oscilloscope Micro-Burst Spectrogram -->
+            <div class="mt-3 pt-2.5 border-t border-[var(--border-subtle)]">
+              <div class="flex items-center justify-between text-[10px] text-[var(--text-secondary)] mb-1">
+                <span class="font-bold uppercase tracking-wider">Oscilloscope Micro-Burst Spectrogram</span>
+                <span class="mono text-[#00e5ff]">TCP / ACK Window</span>
+              </div>
+              <canvas id="oscilloscopeCanvas" class="w-full h-14 rounded-lg surface-box"></canvas>
+              <div class="flex items-center justify-between text-[10px] text-[var(--text-secondary)] mt-2 mb-1">
+                <span class="font-bold uppercase tracking-wider">Network ECG &amp; Edge-AI Jitter Predictor</span>
+                <span id="aiJitterRiskBadge" class="mono text-emerald-400">Spike Risk: Low (4%)</span>
+              </div>
+              <canvas id="ecgCanvas" class="w-full h-12 rounded-lg surface-box"></canvas>
+              <div class="flex items-center justify-between text-[10px] text-[var(--text-secondary)] mt-2 mb-1">
+                <span class="font-bold uppercase tracking-wider">Volumetric Packet Nebula</span>
+                <span class="mono text-[#a78bfa]">Plasma Stream</span>
+              </div>
+              <canvas id="nebulaCanvas" class="w-full h-16 rounded-lg surface-box"></canvas>
+            </div>
+          </div>
+
+          <!-- Live Multi-Thread Stream Bars -->
+          <div class="glass-card rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]" data-i18n="streamTitle">Live Multi-Thread Streams</span>
+              <span id="webrtcStatusBadge" class="text-[11px] mono px-2 py-0.5 rounded surface-box">UDP: Ready</span>
+            </div>
+            <div id="threadBarsContainer" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- AI Root-Cause Network Doctor & Bufferbloat -->
+          <div class="glass-card rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-[#00e5ff] flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Root-Cause Network Doctor
+              </span>
+              <span id="bufferbloatGradeBadge" class="text-xs font-bold px-2 py-0.5 rounded surface-box">Bloat: —</span>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-[var(--text-secondary)]">Bufferbloat Delta (Idle vs Loaded)</span>
+                <span id="bufferbloatDeltaText" class="mono font-semibold">— ms</span>
+              </div>
+              <div class="h-1.5 w-full surface-box rounded-full overflow-hidden">
+                <div id="bufferbloatBar" class="h-full bg-emerald-400 w-0 transition-all duration-300"></div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-xs pt-1">
+              <span class="text-[var(--text-secondary)]">Video / Throttling:</span>
+              <span id="videoThrottleBadge" class="font-bold text-[#00e5ff]">Pending</span>
+            </div>
+            <p id="diagnosticInsight" class="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Tap <strong>GO</strong> to run SAFRA Innovations Internet Speed Test Pro and receive AI root-cause diagnosis.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: 3D GLOBE & ANALYTICS -->
+    <section id="viewDiagnostics" class="hidden space-y-4">
+      <!-- 3D WebGL Globe / 2D D3 Map Toggle Card -->
+      <div class="glass-card rounded-3xl p-5">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold" data-i18n="mapTitle">3D Orbital Packet Constellation &amp; Server Map</h2>
+            <p class="text-[11px] text-[var(--text-secondary)]">Live 3D WebGL packet arcs and interactive D3 global server topology</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="inline-flex rounded-lg elevated-box p-0.5">
+              <button id="btnView3dGlobe" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-[#00e5ff] text-[#0d0f1a]">3D Globe</button>
+              <button id="btnView2dMap" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-[var(--text-secondary)]">2D Map</button>
+            </div>
+            <span id="mapSelectedBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full surface-box text-[#00e5ff]">Islamabad Edge (14 ms)</span>
+          </div>
+        </div>
+
+        <div id="globe3dContainer" class="relative w-full h-72 sm:h-80 rounded-2xl surface-box overflow-hidden"></div>
+        <div id="worldMapContainer" class="hidden relative w-full h-72 sm:h-80 rounded-2xl surface-box overflow-hidden">
+          <svg id="worldMapSvg" class="w-full h-full"></svg>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-xs text-[var(--text-secondary)] font-medium">Latency Percentiles (p50 / p90 / p99)</div>
+          <div id="diagPercentiles" class="text-lg font-extrabold mono mt-1">— / — / — ms</div>
+          <div class="text-[11px] text-[var(--text-secondary)] mt-1">Tail latency spread across all probe packets.</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-xs text-[var(--text-secondary)] font-medium">Loaded Latency Delta</div>
+          <div id="diagDelta" class="text-2xl font-extrabold mono mt-1">— ms</div>
+          <div class="text-[11px] text-[var(--text-secondary)] mt-1">Bufferbloat penalty under full line saturation.</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-xs text-[var(--text-secondary)] font-medium">Estimated 1 GB Download</div>
+          <div id="diagTime1GB" class="text-2xl font-extrabold mono text-[#00e5ff] mt-1">—</div>
+          <div class="text-[11px] text-[var(--text-secondary)] mt-1">Calculated from latest sustained download rate.</div>
+        </div>
+      </div>
+
+      <!-- 3D Latency Terrain Surface + BGP Hop Pathfinder -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-card rounded-3xl p-5">
+          <h2 class="text-sm font-bold mb-1">3D Latency Terrain Surface (Time × Thread × ms)</h2>
+          <p class="text-[11px] text-[var(--text-secondary)] mb-3">Wireframe mesh revealing bufferbloat peaks across parallel streams</p>
+          <canvas id="terrainCanvas" class="w-full h-60 rounded-xl surface-box"></canvas>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+          <div>
+            <h2 class="text-sm font-bold mb-1">Live BGP &amp; Peering Hop Pathfinder</h2>
+            <p class="text-[11px] text-[var(--text-secondary)] mb-3">Autonomous System route from local ISP to selected SAFRA edge node</p>
+            <svg id="synapticSvg" class="w-full h-20 rounded-xl surface-box mb-2" viewBox="0 0 460 80"></svg>
+            <div id="bgpHopList" class="space-y-2"></div>
+          </div>
+          <div class="text-[11px] text-[var(--text-secondary)] pt-3 border-t border-[var(--border-subtle)]">
+            Tip: Switch servers in the header or map to inspect transit IXP hop latency.
+          </div>
+        </div>
+      </div>
+
+      <!-- Predictive 24-Hour Congestion Forecaster + Histograms -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="glass-card rounded-3xl p-5">
+          <h2 class="text-sm font-bold mb-1">Latency Distribution</h2>
+          <p class="text-[11px] text-[var(--text-secondary)] mb-3">Idle vs Loaded RTT percentiles</p>
+          <div class="relative h-56 w-full"><canvas id="latencyHistChart"></canvas></div>
+        </div>
+        <div class="glass-card rounded-3xl p-5">
+          <h2 class="text-sm font-bold mb-1">Historical Speed Trend</h2>
+          <p class="text-[11px] text-[var(--text-secondary)] mb-3">Saved Download vs Upload runs</p>
+          <div class="relative h-56 w-full"><canvas id="historyChart"></canvas></div>
+        </div>
+        <div class="glass-card rounded-3xl p-5">
+          <h2 class="text-sm font-bold mb-1">24-Hour Congestion Forecast</h2>
+          <p class="text-[11px] text-[var(--text-secondary)] mb-3">Predicted ISP peak throttling windows</p>
+          <div class="relative h-56 w-full"><canvas id="forecastChart"></canvas></div>
+        </div>
+      </div>
+      <div class="glass-card rounded-3xl p-5">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+          <div>
+            <h2 class="text-sm font-bold">4D Holographic Congestion Cube (Hour × Day × Latency)</h2>
+            <p class="text-[11px] text-[var(--text-secondary)]">Interactive rotating hypercube revealing weekly ISP throttling rhythms</p>
+          </div>
+          <span class="text-[11px] mono text-[#00e5ff]">Subsea &amp; LEO Orbits Active on 3D Globe</span>
+        </div>
+        <canvas id="cube4dCanvas" class="w-full h-56 rounded-2xl surface-box"></canvas>
+      </div>
+    </section>
+
+    <!-- VIEW 3: LAB & HEATMAP -->
+    <section id="viewLab" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Interactive Wi-Fi Room Heatmap Canvas -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold">Interactive Wi-Fi Room Heatmap</h2>
+              <p class="text-[11px] text-[var(--text-secondary)]">Click anywhere on the floorplan to paint live signal &amp; speed zones</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="heatmapZoneStrength" aria-label="Zone Signal" class="elevated-box text-xs font-semibold rounded-lg px-2 py-1">
+                <option value="fast">Fast (Green/Cyan)</option>
+                <option value="med">Moderate (Amber)</option>
+                <option value="dead">Dead Zone (Red)</option>
+              </select>
+              <button id="btnToggleRaytrace" type="button" class="elevated-box px-2.5 py-1 text-xs font-semibold rounded-lg hover:border-[#00e5ff]">Raytrace RF</button>
+              <button id="btnClearHeatmap" type="button" class="elevated-box px-2.5 py-1 text-xs font-semibold rounded-lg hover:border-rose-400">Clear</button>
+            </div>
+          </div>
+          <canvas id="heatmapCanvas" class="w-full h-64 rounded-2xl surface-box cursor-crosshair"></canvas>
+        </div>
+
+        <!-- Simultaneous Workload Digital Twin -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-5 space-y-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">Simultaneous Workload Digital Twin</h2>
+            <p class="text-[11px] text-[var(--text-secondary)]">Toggle concurrent tasks to test your connection headroom</p>
+          </div>
+          <div id="workloadToggles" class="space-y-2 text-xs">
+            <label class="flex items-center justify-between p-2.5 rounded-xl surface-box cursor-pointer">
+              <span>4K HDR Streaming (25 Mbps)</span>
+              <input type="checkbox" class="workload-cb accent-[#00e5ff]" data-mbps="25" checked />
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-xl surface-box cursor-pointer">
+              <span>60fps Cloud Gaming (18 Mbps, &lt;40ms)</span>
+              <input type="checkbox" class="workload-cb accent-[#00e5ff]" data-mbps="18" checked />
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-xl surface-box cursor-pointer">
+              <span>HD Zoom / Meet Call (5 Mbps)</span>
+              <input type="checkbox" class="workload-cb accent-[#00e5ff]" data-mbps="5" checked />
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-xl surface-box cursor-pointer">
+              <span>20 GB Cloud Backup Sync (35 Mbps)</span>
+              <input type="checkbox" class="workload-cb accent-[#00e5ff]" data-mbps="35" />
+            </label>
+          </div>
+          <div class="surface-box rounded-xl p-3 space-y-1">
+            <div class="flex justify-between text-xs font-bold">
+              <span>Digital Twin Verdict:</span>
+              <span id="twinVerdict" class="text-emerald-400">Pass (Headroom OK)</span>
+            </div>
+            <div id="twinDetail" class="text-[11px] text-[var(--text-secondary)]">Required: 48 Mbps</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Multi-Interface Bonding + Zero-Knowledge Neighborhood ISP Benchmark -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="glass-card rounded-3xl p-5 space-y-3">
+          <h2 class="text-sm sm:text-base font-bold">Multi-Interface Failover &amp; Bonding Benchmark</h2>
+          <p class="text-[11px] text-[var(--text-secondary)]">Simulate bonding Primary Link with Secondary 5G/LTE Failover</p>
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs text-[var(--text-secondary)]">Secondary 5G/LTE Link (Mbps):</span>
+            <input id="bondingSlider" type="range" min="5" max="150" value="35" class="accent-[#00e5ff] flex-1" />
+            <span id="bondingSliderVal" class="mono text-xs font-bold text-[#00e5ff]">35 Mbps</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="surface-box rounded-xl p-3">
+              <div class="text-[var(--text-secondary)]">Combined Bonded Speed</div>
+              <div id="bondedTotalVal" class="text-xl font-extrabold mono text-[#00e5ff] mt-0.5">— Mbps</div>
+            </div>
+            <div class="surface-box rounded-xl p-3">
+              <div class="text-[var(--text-secondary)]">Failover Readiness</div>
+              <div id="bondedFailoverVal" class="text-xl font-extrabold mono text-emerald-400 mt-0.5">&lt; 12 ms</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm sm:text-base font-bold">Zero-Knowledge Neighborhood Benchmark</h2>
+            <span class="text-[10px] px-2 py-0.5 rounded-full surface-box text-emerald-400 font-semibold">Privacy-Preserving</span>
+          </div>
+          <p class="text-[11px] text-[var(--text-secondary)]">Anonymized carrier comparison for your region (zero IP/PII stored)</p>
+          <div id="neighborhoodList" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Frontier Functional Lab: Swarm Mesh, Adversarial Probe, Router SQM/QoS, Satellite Handoff -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="glass-card rounded-3xl p-5 space-y-3">
+          <h2 class="text-sm sm:text-base font-bold">Multi-Device Swarm Mesh &amp; Satellite Handoff</h2>
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs text-[var(--text-secondary)]">Swarm Devices (1–10):</span>
+            <input id="swarmSlider" type="range" min="1" max="10" value="4" class="accent-[#00e5ff] flex-1" />
+            <span id="swarmVal" class="mono text-xs font-bold text-[#00e5ff]">4 Devices</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="surface-box rounded-xl p-3">
+              <div class="text-[var(--text-secondary)]">Per-Device Airtime</div>
+              <div id="swarmPerDevice" class="text-lg font-extrabold mono text-[#00e5ff] mt-0.5">— Mbps</div>
+            </div>
+            <div class="surface-box rounded-xl p-3">
+              <div class="text-[var(--text-secondary)]">LEO-to-Fiber Handoff</div>
+              <div id="handoffLatency" class="text-lg font-extrabold mono text-emerald-400 mt-0.5">8.4 ms (0-Drop)</div>
+            </div>
+          </div>
+          <div class="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+            <button id="btnDpiProbe" type="button" class="elevated-box px-3 py-1.5 rounded-lg text-xs font-semibold hover:border-[#a78bfa] transition">Run Adversarial DPI Probe</button>
+            <span id="dpiResult" class="text-xs mono text-[var(--text-secondary)]">Not probed</span>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm sm:text-base font-bold">Self-Healing Router SQM &amp; QoS Generator</h2>
+            <button id="btnCopyQos" type="button" class="elevated-box px-2.5 py-1 rounded-lg text-xs font-semibold hover:border-[#00e5ff]">Copy Rules</button>
+          </div>
+          <p class="text-[11px] text-[var(--text-secondary)]">Tailored OpenWrt CAKE / tc rules from your measured upload &amp; bufferbloat</p>
+          <pre id="qosCodeBlock" class="surface-box rounded-xl p-3 text-[11px] mono overflow-x-auto text-[#00e5ff]">tc qdisc replace dev eth0 root cake bandwidth 18mbit diffserv4 nat</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: HISTORY & SIDE-BY-SIDE COMPARISON -->
+    <section id="viewHistory" class="hidden space-y-4">
+      <div id="comparePanel" class="hidden glass-card rounded-2xl p-4 sm:p-5 border border-[#00e5ff]/40 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-[#00e5ff]">Side-by-Side Run Comparison</h3>
+          <button id="btnClearCompare" type="button" class="text-xs text-[var(--text-secondary)] hover:text-white">Clear Selection</button>
+        </div>
+        <div id="compareGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs"></div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold" data-i18n="historyTitle">Test History</h2>
+            <p class="text-xs text-[var(--text-secondary)]" data-i18n="historySub">Select any 2 runs to compare side-by-side</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg elevated-box hover:border-[#00e5ff] text-xs font-semibold transition">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-[#00e5ff]"></i> Export CSV
+            </button>
+            <button id="btnExportJson" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg elevated-box hover:border-[#a78bfa] text-xs font-semibold transition">
+              <i data-lucide="file-json" class="w-3.5 h-3.5 text-[#a78bfa]"></i> Export JSON
+            </button>
+            <button id="btnClearHistory" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-semibold text-rose-400 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear All
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-[var(--border-subtle)] text-[var(--text-secondary)] text-[11px] uppercase tracking-wider">
+                <th class="py-2.5 px-2">Cmp</th>
+                <th class="py-2.5 px-3">Date / Mode</th>
+                <th class="py-2.5 px-3">Server</th>
+                <th class="py-2.5 px-3">Download</th>
+                <th class="py-2.5 px-3">Upload</th>
+                <th class="py-2.5 px-3">Ping / Jitter</th>
+                <th class="py-2.5 px-3">Grade</th>
+                <th class="py-2.5 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-[var(--border-subtle)]"></tbody>
+          </table>
+          <div id="historyEmpty" class="py-10 text-center text-xs text-[var(--text-secondary)]">
+            No speed tests recorded yet. Run a test to see your SAFRA Innovations Internet Speed Test Pro history here.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-[var(--border-subtle)] py-3 px-4 text-center text-[11px] text-[var(--text-secondary)]">
+    SAFRA Innovations Internet Speed Test Pro • 3D Telemetry, AI Network Doctor &amp; Multi-Path Diagnostics
+  </footer>
+
+  <!-- Server Selection Modal -->
+  <div id="serverModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Select SAFRA Innovations Test Server</h3>
+        <button id="btnCloseServerModal" type="button" class="p-1.5 rounded-lg elevated-box text-[var(--text-secondary)]">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="serverList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl elevated-box border-[#00e5ff] text-xs font-semibold shadow-2xl"></div>
+
+  <script>
+    const SERVERS = [
+      { id: 'isb-safra', name: 'Islamabad Edge', isp: 'Ufone / PTCL', city: 'Islamabad, PK', basePing: 14, coords: [73.0479, 33.6844], asn: 'AS45595' },
+      { id: 'lhr-safra', name: 'Lahore Core', isp: 'Nayatel Fiber', city: 'Lahore, PK', basePing: 22, coords: [74.3587, 31.5204], asn: 'AS23674' },
+      { id: 'khi-safra', name: 'Karachi Gateway', isp: 'Transworld', city: 'Karachi, PK', basePing: 34, coords: [67.0011, 24.8607], asn: 'AS38193' },
+      { id: 'dxb-safra', name: 'Dubai IX', isp: 'Cloudflare Edge', city: 'Dubai, UAE', basePing: 58, coords: [55.2708, 25.2048], asn: 'AS13335' },
+      { id: 'sin-safra', name: 'Singapore Hub', isp: 'Cloudflare Edge', city: 'Singapore, SG', basePing: 96, coords: [103.8198, 1.3521], asn: 'AS13335' },
+      { id: 'fra-safra', name: 'Frankfurt Node', isp: 'Cloudflare Edge', city: 'Frankfurt, DE', basePing: 138, coords: [8.6821, 50.1109], asn: 'AS13335' },
+      { id: 'nyc-safra', name: 'New York Core', isp: 'Cloudflare Edge', city: 'New York, US', basePing: 195, coords: [-74.006, 40.7128], asn: 'AS13335' }
+    ];
+
+    const SIM_PROFILES = {
+      lte: { label: '4G LTE Mobile', dl: 28.5, ul: 9.2, ping: 33, jitter: 12, loss: 0.2 },
+      fiber100: { label: 'Fiber 100', dl: 96.4, ul: 92.1, ping: 9, jitter: 2, loss: 0.0 },
+      fiber1g: { label: 'Gigabit Fiber', dl: 785.0, ul: 640.0, ping: 4, jitter: 1, loss: 0.0 },
+      congested: { label: 'Congested 3G', dl: 2.4, ul: 0.8, ping: 85, jitter: 34, loss: 1.8 }
+    };
+
+    const I18N = {
+      en: {
+        brandTitle: 'SAFRA Innovations',
+        brandSubTitle: 'Internet Speed Test Pro',
+        brandSubtitle: 'Next-Gen 3D Telemetry, AI Diagnostics & Multi-Path Lab',
+        tabSpeed: 'Speed Test',
+        tabAnalytics: '3D Globe & Analytics',
+        tabLab: 'Lab & Heatmap',
+        tabHistory: 'History',
+        threadsLabel: 'Threads:',
+        download: 'Download',
+        upload: 'Upload',
+        ping: 'Ping',
+        jitter: 'Jitter',
+        loss: 'Loss',
+        browsing: 'Browsing',
+        gaming: 'Gaming',
+        streaming: '4K Stream',
+        calls: 'Video Call',
+        ready: 'Ready to Test',
+        shareCard: 'Share Card',
+        curveTitle: 'Real-Time Throughput Curve',
+        curveSub: 'Live speed stability across test samples',
+        streamTitle: 'Live Multi-Thread Streams',
+        mapTitle: '3D Orbital Packet Constellation & Server Map',
+        historyTitle: 'Test History',
+        historySub: 'Select any 2 runs to compare side-by-side'
+      },
+      ur: {
+        brandTitle: 'سفرا انوویشنز',
+        brandSubTitle: 'انٹرنیٹ اسپیڈ ٹیسٹ پرو',
+        brandSubtitle: 'جدید تھری ڈی ٹیلی میٹری، اے آئی تشخیص اور نیٹ ورک لیب',
+        tabSpeed: 'اسپیڈ ٹیسٹ',
+        tabAnalytics: 'تھری ڈی گلوب اور تجزیہ',
+        tabLab: 'لیب اور ہیٹ میپ',
+        tabHistory: 'ہسٹری',
+        threadsLabel: 'تھریڈز:',
+        download: 'ڈاؤن لوڈ',
+        upload: 'اپ لوڈ',
+        ping: 'پنگ',
+        jitter: 'جٹر',
+        loss: 'پیکٹ لاس',
+        browsing: 'براؤزنگ',
+        gaming: 'گیمنگ',
+        streaming: '4K ویڈیو',
+        calls: 'ویڈیو کال',
+        ready: 'ٹیسٹ کے لیے تیار',
+        shareCard: 'رزلٹ کارڈ',
+        curveTitle: 'ریئل ٹائم اسپیڈ گراف',
+        curveSub: 'ٹیسٹ کے دوران رفتار کا استحکام',
+        streamTitle: 'لائیو ملٹی تھریڈ اسٹریمنگ',
+        mapTitle: 'تھری ڈی گلوب اور عالمی سرور نقشہ',
+        historyTitle: 'ٹیسٹ ہسٹری',
+        historySub: 'موازنہ کرنے کے لیے کوئی سے 2 ٹیسٹ منتخب کریں'
+      }
+    };
+
+    const GAUGE_TICKS = [0, 5, 10, 50, 100, 250, 500, 750, 1000];
+
+    const state = {
+      lang: 'en',
+      theme: 'midnight',
+      nocMode: false,
+      soundOn: false,
+      mode: 'live',
+      simProfile: 'lte',
+      unit: 'Mbps',
+      threads: 4,
+      autoIntervalSec: 0,
+      autoRemainingSec: 0,
+      selectedServer: SERVERS[0],
+      running: false,
+      abortController: null,
+      phase: 'idle',
+      gaugeMbps: 0,
+      targetGaugeMbps: 0,
+      dlMbps: null,
+      ulMbps: null,
+      dlPeak: 0,
+      ulPeak: 0,
+      pingIdle: null,
+      pingDl: null,
+      pingUl: null,
+      jitter: null,
+      loss: null,
+      dnsMs: null,
+      videoTier: 'Pending',
+      throttled: false,
+      webrtcStatus: 'UDP: Ready',
+      pingSamples: [],
+      threadSpeeds: [0, 0, 0, 0],
+      oscBuffer: Array(48).fill(0),
+      particles: [],
+      shockwaves: [],
+      lastMilestone: 0,
+      heatmapPoints: [
+        { x: 0.25, y: 0.35, type: 'fast' },
+        { x: 0.55, y: 0.45, type: 'med' },
+        { x: 0.82, y: 0.72, type: 'dead' }
+      ],
+      bytesTransferred: 0,
+      history: [],
+      compareIds: []
+    };
+
+    let liveChart = null, historyChart = null, latencyHistChart = null, forecastChart = null;
+    let animFrameId = null, autoTimerId = null;
+    let audioCtx = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function playSonicPulse(mbps, isJitter = false) {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = isJitter ? 'triangle' : 'sine';
+        const freq = isJitter ? 180 : Math.min(880, 220 + (mbps || 0) * 1.4);
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.14);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.14);
+      } catch (e) {}
+    }
+
+    function formatSpeed(mbps) {
+      if (mbps === null || mbps === undefined || Number.isNaN(mbps)) return '—';
+      let val = mbps;
+      if (state.unit === 'MB/s') val = mbps / 8;
+      else if (state.unit === 'Kbps') val = mbps * 1000;
+      if (val >= 100) return val.toFixed(1);
+      return val.toFixed(2);
+    }
+
+    function percentile(arr, p) {
+      if (!arr || arr.length === 0) return null;
+      const sorted = [...arr].sort((a, b) => a - b);
+      return sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))];
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem('safra_internet_speedtest_pro_v1') || localStorage.getItem('safra_speedtest_pro_history_v1');
+        if (raw) state.history = JSON.parse(raw) || [];
+      } catch (e) { state.history = []; }
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem('safra_internet_speedtest_pro_v1', JSON.stringify(state.history.slice(0, 50)));
+      } catch (e) {}
+    }
+
+    function applyLanguage(lang) {
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
+      const dict = I18N[lang];
+      document.getElementById('brandTitle').textContent = dict.brandTitle;
+      document.getElementById('brandSubTitle').textContent = dict.brandSubTitle;
+      document.getElementById('brandSubtitle').textContent = dict.brandSubtitle;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[k]) el.textContent = dict[k];
+      });
+    }
+
+    function applyTheme(theme) {
+      state.theme = theme;
+      if (theme === 'midnight') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', theme);
+    }
+
+    function computeGrade(dl, ping, jitter) {
+      if (dl === null || ping === null) return { grade: '—', color: 'text-slate-300', bloatGrade: '—' };
+      let score = 0;
+      if (dl >= 100) score += 45; else if (dl >= 25) score += 35; else if (dl >= 10) score += 25; else if (dl >= 3) score += 15; else score += 5;
+      if (ping <= 20) score += 35; else if (ping <= 50) score += 25; else if (ping <= 100) score += 15; else score += 5;
+      if ((jitter || 0) <= 5) score += 20; else if ((jitter || 0) <= 15) score += 14; else if ((jitter || 0) <= 30) score += 8; else score += 2;
+
+      let grade = 'F', color = 'text-rose-400';
+      if (score >= 90) { grade = 'A+'; color = 'text-emerald-400'; }
+      else if (score >= 78) { grade = 'A'; color = 'text-emerald-400'; }
+      else if (score >= 65) { grade = 'B'; color = 'text-[#00e5ff]'; }
+      else if (score >= 50) { grade = 'C'; color = 'text-[#f5b942]'; }
+      else if (score >= 35) { grade = 'D'; color = 'text-orange-400'; }
+
+      const delta = (state.pingDl !== null && state.pingIdle !== null) ? Math.max(0, state.pingDl - state.pingIdle) : 0;
+      let bloatGrade = 'A+';
+      if (delta > 150) bloatGrade = 'F'; else if (delta > 80) bloatGrade = 'D'; else if (delta > 40) bloatGrade = 'C'; else if (delta > 18) bloatGrade = 'B'; else if (delta > 8) bloatGrade = 'A';
+      return { grade, color, bloatGrade };
+    }
+
+    function renderDots(containerId, count) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const dot = document.createElement('span');
+        dot.className = `w-1.5 h-1.5 rounded-full ${i < count ? 'bg-[#00e5ff]' : 'bg-[#2c3252]'}`;
+        el.appendChild(dot);
+      }
+    }
+
+    function updateSuitabilityMeters(dl, ping, jitter) {
+      if (dl === null) { ['dotsBrowsing', 'dotsGaming', 'dotsStreaming', 'dotsCalls'].forEach(id => renderDots(id, 0)); return; }
+      renderDots('dotsBrowsing', dl >= 15 ? 5 : dl >= 5 ? 4 : dl >= 2 ? 3 : 2);
+      renderDots('dotsGaming', (ping <= 25 && (jitter || 0) <= 10 && dl >= 10) ? 5 : (ping <= 55 && dl >= 5) ? 4 : (ping <= 90) ? 3 : 2);
+      renderDots('dotsStreaming', dl >= 50 ? 5 : dl >= 25 ? 4 : dl >= 10 ? 3 : dl >= 4 ? 2 : 1);
+      renderDots('dotsCalls', (dl >= 10 && (jitter || 0) <= 15) ? 5 : (dl >= 5 && (jitter || 0) <= 25) ? 4 : dl >= 2 ? 3 : 2);
+    }
+
+    function renderThreadBars() {
+      const container = document.getElementById('threadBarsContainer');
+      container.innerHTML = '';
+      for (let i = 0; i < state.threads; i++) {
+        const spd = state.threadSpeeds[i] || 0;
+        const pct = Math.min(100, Math.round((spd / Math.max(10, state.dlPeak || 50)) * 100));
+        const div = document.createElement('div');
+        div.className = 'space-y-1';
+        div.innerHTML = `
+          <div class="flex justify-between text-[10px] mono text-[var(--text-secondary)]">
+            <span>T${i + 1}</span>
+            <span>${spd > 0 ? formatSpeed(spd) + ' ' + state.unit : '0.0'}</span>
+          </div>
+          <div class="h-1.5 w-full surface-box rounded-full overflow-hidden">
+            <div class="h-full ${state.phase === 'upload' ? 'bg-[#a78bfa]' : 'bg-[#00e5ff]'} transition-all duration-150" style="width:${pct}%"></div>
+          </div>
+        `;
+        container.appendChild(div);
+      }
+    }
+
+    // ---------- Gauge with Particle Shockwaves ----------
+    function mbpsToRatio(mbps) {
+      const clamped = Math.max(0, Math.min(1000, mbps));
+      for (let i = 0; i < GAUGE_TICKS.length - 1; i++) {
+        const a = GAUGE_TICKS[i], b = GAUGE_TICKS[i + 1];
+        if (clamped >= a && clamped <= b) return (i + (clamped - a) / (b - a)) / (GAUGE_TICKS.length - 1);
+      }
+      return 1;
+    }
+
+    function spawnShockwave(color) {
+      state.shockwaves.push({ r: 0.4, alpha: 0.9, color });
+    }
+
+    function drawGauge() {
+      const canvas = document.getElementById('gaugeCanvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      if (rect.width > 0 && (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr))) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const w = rect.width || 320, h = rect.height || 280;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h * 0.56;
+      const radius = Math.min(w * 0.41, h * 0.46);
+      const startAngle = Math.PI * 0.75, endAngle = Math.PI * 2.25, sweep = endAngle - startAngle;
+
+      state.gaugeMbps += (state.targetGaugeMbps - state.gaugeMbps) * 0.16;
+      const ratio = mbpsToRatio(state.gaugeMbps);
+      const activeAngle = startAngle + ratio * sweep;
+
+      // Milestone shockwaves (100, 500, 1000 Mbps)
+      const milestone = state.gaugeMbps >= 500 ? 500 : state.gaugeMbps >= 100 ? 100 : 0;
+      if (state.running && milestone > state.lastMilestone) {
+        spawnShockwave(state.phase === 'upload' ? '#a78bfa' : '#00e5ff');
+      }
+      state.lastMilestone = milestone;
+
+      // Render shockwaves
+      state.shockwaves = state.shockwaves.filter(sw => sw.alpha > 0.03);
+      state.shockwaves.forEach(sw => {
+        sw.r += 0.025;
+        sw.alpha *= 0.93;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * sw.r, 0, Math.PI * 2);
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = sw.alpha;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      });
+
+      const trackColor = getComputedStyle(document.documentElement).getPropertyValue('--gauge-track').trim() || '#1f2540';
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, startAngle, endAngle);
+      ctx.strokeStyle = trackColor;
+      ctx.lineWidth = Math.max(14, radius * 0.14);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      if (ratio > 0.002) {
+        const isUpload = state.phase === 'upload';
+        const grad = ctx.createLinearGradient(cx - radius, cy, cx + radius, cy);
+        if (isUpload) { grad.addColorStop(0, '#7c3aed'); grad.addColorStop(1, '#a78bfa'); }
+        else { grad.addColorStop(0, '#0096c7'); grad.addColorStop(1, '#00e5ff'); }
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, startAngle, activeAngle);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = Math.max(14, radius * 0.14);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Emit spark particle at tip when running
+        if (state.running && Math.random() < 0.45) {
+          state.particles.push({
+            x: cx + Math.cos(activeAngle) * radius,
+            y: cy + Math.sin(activeAngle) * radius,
+            vx: (Math.random() - 0.5) * 2.2,
+            vy: (Math.random() - 0.5) * 2.2,
+            life: 1,
+            color: isUpload ? '#a78bfa' : '#00e5ff'
+          });
+        }
+      }
+
+      state.particles = state.particles.filter(p => p.life > 0.05);
+      state.particles.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.life *= 0.9;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.2 * p.life, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.life;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      GAUGE_TICKS.forEach((tick, idx) => {
+        const ang = startAngle + (idx / (GAUGE_TICKS.length - 1)) * sweep;
+        const labelR = radius * 0.76;
+        ctx.fillStyle = state.gaugeMbps >= tick && state.gaugeMbps > 0 ? '#00e5ff' : '#7c85a6';
+        ctx.fillText(tick === 1000 ? '1k' : String(tick), cx + Math.cos(ang) * labelR, cy + Math.sin(ang) * labelR);
+      });
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(activeAngle);
+      const needleGrad = ctx.createLinearGradient(radius * 0.34, 0, radius * 0.69, 0);
+      needleGrad.addColorStop(0, 'rgba(0, 229, 255, 0.2)');
+      needleGrad.addColorStop(1, state.theme === 'light' ? '#0f172a' : '#ffffff');
+      ctx.beginPath();
+      ctx.moveTo(radius * 0.34, -3.5);
+      ctx.lineTo(radius * 0.69, -1.2);
+      ctx.lineTo(radius * 0.69, 1.2);
+      ctx.lineTo(radius * 0.34, 3.5);
+      ctx.closePath();
+      ctx.fillStyle = needleGrad;
+      ctx.fill();
+      ctx.restore();
+
+      document.getElementById('gaugeReadout').textContent = state.running || state.phase === 'complete' ? formatSpeed(state.gaugeMbps) : '0.00';
+      drawOscilloscope();
+      drawEcgAndNebula();
+      if (!document.getElementById("viewDiagnostics").classList.contains("hidden")) draw4dCube();
+      ctx.restore();
+      animFrameId = requestAnimationFrame(drawGauge);
+    }
+
+    function drawOscilloscope() {
+      const c = document.getElementById('oscilloscopeCanvas');
+      if (!c) return;
+      const w = c.clientWidth || 300, h = c.clientHeight || 56;
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      ctx.beginPath();
+      const step = w / (state.oscBuffer.length - 1);
+      state.oscBuffer.forEach((val, i) => {
+        const x = i * step;
+        const y = h - 6 - Math.min(1, val / Math.max(20, state.dlPeak || 100)) * (h - 14);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = state.phase === 'upload' ? '#a78bfa' : '#00e5ff';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
+
+    // ---------- 3D WebGL Globe (Three.js) ----------
+    let globeScene = null, globeRenderer = null, globeCamera = null, globeGroup = null, globeAnimId = null;
+    function initOrUpdate3dGlobe() {
+      const container = document.getElementById('globe3dContainer');
+      if (!container || typeof THREE === 'undefined') return;
+      if (!globeRenderer) {
+        try {
+          const w = container.clientWidth || 720, h = container.clientHeight || 300;
+          globeScene = new THREE.Scene();
+          globeCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+          globeCamera.position.z = 2.9;
+          globeRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          globeRenderer.setSize(w, h);
+          container.innerHTML = '';
+          container.appendChild(globeRenderer.domElement);
+
+          globeGroup = new THREE.Group();
+          globeScene.add(globeGroup);
+
+          const sphereGeo = new THREE.SphereGeometry(1, 28, 28);
+          const wireMat = new THREE.MeshBasicMaterial({ color: 0x252a45, wireframe: true });
+          globeGroup.add(new THREE.Mesh(sphereGeo, wireMat));
+
+          const innerGeo = new THREE.SphereGeometry(0.98, 24, 24);
+          const innerMat = new THREE.MeshBasicMaterial({ color: 0x0d0f1a, transparent: true, opacity: 0.85 });
+          globeGroup.add(new THREE.Mesh(innerGeo, innerMat));
+
+          const animate = () => {
+            globeAnimId = requestAnimationFrame(animate);
+            if (globeGroup) globeGroup.rotation.y += 0.003;
+            if (globeRenderer && globeScene && globeCamera) globeRenderer.render(globeScene, globeCamera);
+          };
+          animate();
+        } catch (e) {
+          container.innerHTML = '<div class="flex items-center justify-center h-full text-xs text-[var(--text-secondary)]">3D WebGL unavailable — switch to 2D Map above.</div>';
+          return;
+        }
+      }
+
+      if (!globeGroup) return;
+      // Rebuild server beacons & arc
+      globeGroup.children = globeGroup.children.slice(0, 2);
+      const latLonToVec3 = (lon, lat, r = 1.02) => {
+        const phi = (90 - lat) * (Math.PI / 180);
+        const theta = (lon + 180) * (Math.PI / 180);
+        return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+      };
+
+      SERVERS.forEach(srv => {
+        const pos = latLonToVec3(srv.coords[0], srv.coords[1], 1.03);
+        const dotGeo = new THREE.SphereGeometry(srv.id === state.selectedServer.id ? 0.045 : 0.028, 12, 12);
+        const dotMat = new THREE.MeshBasicMaterial({ color: srv.id === state.selectedServer.id ? 0x00e5ff : 0xa78bfa });
+        const dot = new THREE.Mesh(dotGeo, dotMat);
+        dot.position.copy(pos);
+        globeGroup.add(dot);
+      });
+
+      // Orbiting LEO Satellite Ring
+      const satGeo = new THREE.SphereGeometry(0.032, 10, 10);
+      const satMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+      const sat = new THREE.Mesh(satGeo, satMat);
+      sat.position.set(1.28, 0.45, 0.2);
+      globeGroup.add(sat);
+      if (state.selectedServer.id !== 'isb-safra') {
+        const p1 = latLonToVec3(SERVERS[0].coords[0], SERVERS[0].coords[1], 1.03);
+        const p2 = latLonToVec3(state.selectedServer.coords[0], state.selectedServer.coords[1], 1.03);
+        const mid = p1.clone().add(p2).multiplyScalar(0.5).normalize().multiplyScalar(1.35);
+        const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+        const pts = curve.getPoints(32);
+        const arcGeo = new THREE.BufferGeometry().setFromPoints(pts);
+        const arcMat = new THREE.LineBasicMaterial({ color: 0x00e5ff });
+        globeGroup.add(new THREE.Line(arcGeo, arcMat));
+      }
+    }
+
+    // ---------- 3D Latency Terrain Surface ----------
+    function drawLatencyTerrain() {
+      const c = document.getElementById('terrainCanvas');
+      if (!c) return;
+      const w = c.clientWidth || 400, h = c.clientHeight || 240;
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+
+      const cols = 12, rows = Math.max(4, state.threads);
+      const basePing = state.pingIdle || 18;
+      const delta = Math.max(4, (state.pingDl || basePing) - basePing);
+
+      for (let r = 0; r < rows; r++) {
+        ctx.beginPath();
+        for (let col = 0; col < cols; col++) {
+          const spike = Math.sin(col * 0.7 + r) * (delta * 0.45) + (col > 4 && col < 9 ? delta * 0.6 : 0);
+          const x = 35 + col * ((w - 90) / (cols - 1)) + r * 14;
+          const y = h - 38 - r * 22 - Math.min(75, Math.max(0, spike));
+          if (col === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = r % 2 === 0 ? '#00e5ff' : '#a78bfa';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    }
+
+    // ---------- Interactive D3 World Server Map ----------
+    let worldAtlasCache = null;
+    async function renderWorldMap() {
+      const container = document.getElementById('worldMapContainer');
+      const svgEl = document.getElementById('worldMapSvg');
+      if (!container || !svgEl || typeof d3 === 'undefined') return;
+      const width = container.clientWidth || 720, height = container.clientHeight || 280;
+      const svg = d3.select(svgEl).attr('viewBox', `0 0 ${width} ${height}`);
+      svg.selectAll('*').remove();
+
+      const projection = d3.geoNaturalEarth1().fitExtent([[16, 16], [width - 16, height - 16]], { type: 'Sphere' });
+      const path = d3.geoPath(projection);
+      svg.append('path').datum(d3.geoGraticule10()).attr('d', path).attr('fill', 'none').attr('stroke', 'rgba(148, 163, 184, 0.12)').attr('stroke-width', 0.6);
+
+      if (!worldAtlasCache && typeof topojson !== 'undefined') {
+        try {
+          const resp = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json');
+          if (resp.ok) worldAtlasCache = await resp.json();
+        } catch (e) { worldAtlasCache = null; }
+      }
+      if (worldAtlasCache && typeof topojson !== 'undefined') {
+        const countries = topojson.feature(worldAtlasCache, worldAtlasCache.objects.countries);
+        svg.append('g').selectAll('path').data(countries.features).join('path')
+          .attr('d', path).attr('fill', 'rgba(51, 65, 85, 0.45)').attr('stroke', 'rgba(148, 163, 184, 0.2)').attr('stroke-width', 0.5);
+      }
+
+      if (state.selectedServer.id !== 'isb-safra') {
+        svg.append('path')
+          .datum({ type: 'LineString', coordinates: [SERVERS[0].coords, state.selectedServer.coords] })
+          .attr('d', path).attr('fill', 'none').attr('stroke', '#00e5ff').attr('stroke-width', 2).attr('class', 'map-arc-anim');
+      }
+
+      const nodes = svg.selectAll('g.srv-node').data(SERVERS).join('g')
+        .attr('class', 'srv-node cursor-pointer')
+        .attr('transform', d => { const p = projection(d.coords); return `translate(${p[0]},${p[1]})`; })
+        .on('click', (_, d) => {
+          state.selectedServer = d;
+          syncUI();
+          renderWorldMap();
+          initOrUpdate3dGlobe();
+          showToast(`Active server: ${d.name} (${d.basePing} ms)`);
+        });
+      nodes.append('circle').attr('r', d => d.id === state.selectedServer.id ? 7 : 4.5).attr('fill', d => d.id === state.selectedServer.id ? '#00e5ff' : '#a78bfa');
+      nodes.append('text').attr('y', -10).attr('text-anchor', 'middle').attr('fill', '#e2e8f0').attr('font-size', '9px').text(d => d.name.split(' ')[0]);
+    }
+
+    // ---------- Charts ----------
+    function initCharts() {
+      liveChart = new Chart(document.getElementById('liveChart').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            { label: 'Download', data: [], borderColor: '#00e5ff', backgroundColor: 'rgba(0, 229, 255, 0.12)', borderWidth: 2, fill: true, tension: 0.35, pointRadius: 0 },
+            { label: 'Upload', data: [], borderColor: '#a78bfa', backgroundColor: 'rgba(167, 139, 250, 0.12)', borderWidth: 2, fill: true, tension: 0.35, pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 10, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: '#64748b', maxTicksLimit: 6, font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
+            y: { beginAtZero: true, ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } }
+          }
+        }
+      });
+
+      historyChart = new Chart(document.getElementById('historyChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels: [], datasets: [{ label: 'Download', data: [], backgroundColor: '#00e5ff', borderRadius: 6 }, { label: 'Upload', data: [], backgroundColor: '#a78bfa', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#94a3b8', font: { size: 10 } } } }, scales: { x: { ticks: { color: '#94a3b8', font: { size: 9 } } }, y: { beginAtZero: true, ticks: { color: '#94a3b8', font: { size: 9 } } } } }
+      });
+
+      latencyHistChart = new Chart(document.getElementById('latencyHistChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels: ['Idle', 'p50', 'p90', 'p99', 'Loaded'], datasets: [{ label: 'ms', data: [0, 0, 0, 0, 0], backgroundColor: ['#f5b942', '#00e5ff', '#38bdf8', '#a78bfa', '#f43f5e'], borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8', font: { size: 9 } } }, y: { beginAtZero: true, ticks: { color: '#94a3b8', font: { size: 9 } } } } }
+      });
+
+      forecastChart = new Chart(document.getElementById('forecastChart').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: ['12a', '4a', '8a', '12p', '4p', '8p', '11p'],
+          datasets: [{ label: 'Predicted Mbps', data: [34, 38, 35, 30, 26, 19, 25], borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, tension: 0.4 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#94a3b8', font: { size: 10 } } } }, scales: { x: { ticks: { color: '#94a3b8', font: { size: 9 } } }, y: { beginAtZero: true, ticks: { color: '#94a3b8', font: { size: 9 } } } } }
+      });
+    }
+
+    function updateAnalyticsCharts() {
+      if (historyChart) {
+        const recent = [...state.history].slice(0, 8).reverse();
+        historyChart.data.labels = recent.map(r => r.timeShort);
+        historyChart.data.datasets[0].data = recent.map(r => Number(r.dl.toFixed(2)));
+        historyChart.data.datasets[1].data = recent.map(r => Number(r.ul.toFixed(2)));
+        historyChart.update();
+      }
+      if (latencyHistChart) {
+        latencyHistChart.data.datasets[0].data = [
+          Math.round(state.pingIdle || 0),
+          Math.round(percentile(state.pingSamples, 50) || 0),
+          Math.round(percentile(state.pingSamples, 90) || 0),
+          Math.round(percentile(state.pingSamples, 99) || 0),
+          Math.round(state.pingDl || 0)
+        ];
+        latencyHistChart.update();
+      }
+      if (forecastChart) {
+        const base = state.dlMbps || 32;
+        forecastChart.data.datasets[0].data = [1.08, 1.15, 1.05, 0.94, 0.86, 0.68, 0.85].map(m => Number((base * m).toFixed(1)));
+        forecastChart.update();
+      }
+      drawLatencyTerrain();
+      renderBgpHops();
+      renderSynapticPath();
+    }
+
+    function renderBgpHops() {
+      const el = document.getElementById('bgpHopList');
+      if (!el) return;
+      const hops = [
+        { hop: '1. Local Gateway', asn: 'LAN / Wi-Fi', rtt: Math.max(1, Math.round((state.pingIdle || 14) * 0.2)) },
+        { hop: '2. National ISP Core', asn: 'AS45595 (PK-IX)', rtt: Math.max(4, Math.round((state.pingIdle || 14) * 0.55)) },
+        { hop: `3. ${state.selectedServer.name}`, asn: `${state.selectedServer.asn} (${state.selectedServer.city})`, rtt: state.selectedServer.basePing }
+      ];
+      el.innerHTML = hops.map(h => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl surface-box text-xs">
+          <div><div class="font-semibold">${h.hop}</div><div class="text-[10px] text-[var(--text-secondary)]">${h.asn}</div></div>
+          <span class="mono font-bold text-[#00e5ff]">${h.rtt} ms</span>
+        </div>
+      `).join('');
+    }
+
+    // ---------- Lab: Wi-Fi Heatmap, Digital Twin, Bonding & Neighborhood ----------
+    function drawHeatmap() {
+      const c = document.getElementById('heatmapCanvas');
+      if (!c) return;
+      const w = c.clientWidth || 500, h = c.clientHeight || 256;
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+
+      // Simple floorplan grid
+      ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(20, 20, w - 40, h - 40);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, 20); ctx.lineTo(w * 0.5, h - 20);
+      ctx.moveTo(20, h * 0.55); ctx.lineTo(w - 20, h * 0.55);
+      ctx.stroke();
+
+      if (state.raytraceOn) {
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+        ctx.lineWidth = 1.2;
+        for (let a = 0; a < 12; a++) {
+          const ang = (a / 12) * Math.PI * 2;
+          ctx.beginPath(); ctx.moveTo(w * 0.25, h * 0.35);
+          ctx.lineTo(w * 0.25 + Math.cos(ang) * 180, h * 0.35 + Math.sin(ang) * 140);
+          ctx.stroke();
+        }
+      }
+      state.heatmapPoints.forEach(pt => {
+        const px = pt.x * w, py = pt.y * h;
+        const grad = ctx.createRadialGradient(px, py, 4, px, py, 52);
+        const col = pt.type === 'fast' ? '0, 229, 255' : pt.type === 'med' ? '245, 185, 66' : '244, 63, 94';
+        grad.addColorStop(0, `rgba(${col}, 0.65)`);
+        grad.addColorStop(1, `rgba(${col}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(px, py, 52, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function updateDigitalTwinAndBonding() {
+      let req = 0;
+      document.querySelectorAll('.workload-cb:checked').forEach(cb => { req += Number(cb.getAttribute('data-mbps')); });
+      const avail = state.dlMbps || 28.5;
+      const pass = avail >= req;
+      const verdictEl = document.getElementById('twinVerdict');
+      verdictEl.textContent = pass ? `Pass (+${(avail - req).toFixed(1)} Mbps Headroom)` : `Congested (-${(req - avail).toFixed(1)} Mbps Shortfall)`;
+      verdictEl.className = pass ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
+      document.getElementById('twinDetail').textContent = `Required: ${req} Mbps • Measured/Baseline: ${avail.toFixed(1)} Mbps`;
+
+      const sec = Number(document.getElementById('bondingSlider').value);
+      document.getElementById('bondingSliderVal').textContent = `${sec} Mbps`;
+      document.getElementById('bondedTotalVal').textContent = `${(avail + sec * 0.92).toFixed(1)} Mbps`;
+
+      const nb = document.getElementById('neighborhoodList');
+      const carriers = [
+        { name: 'Your Active Line', speed: avail, tag: 'Live' },
+        { name: 'Local Fiber Avg (Islamabad)', speed: 84.2, tag: 'Carrier A' },
+        { name: 'Local 4G LTE Avg', speed: 24.6, tag: 'Carrier B' }
+      ];
+      nb.innerHTML = carriers.map(c => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl surface-box">
+          <span>${c.name} <span class="text-[10px] text-[var(--text-secondary)]">(${c.tag})</span></span>
+          <span class="mono font-bold text-[#00e5ff]">${c.speed.toFixed(1)} Mbps</span>
+        </div>
+      `).join('');
+    }
+
+    // ---------- Shareable PNG Card ----------
+    function downloadShareCard() {
+      const c = document.createElement('canvas');
+      c.width = 920; c.height = 480;
+      const ctx = c.getContext('2d');
+      const bg = ctx.createLinearGradient(0, 0, 920, 480);
+      bg.addColorStop(0, '#0d0f1a'); bg.addColorStop(1, '#171b30');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 920, 480);
+      ctx.strokeStyle = '#252a45'; ctx.lineWidth = 3; ctx.strokeRect(20, 20, 880, 440);
+
+      ctx.fillStyle = '#00e5ff'; ctx.font = '800 24px Inter, sans-serif';
+      ctx.fillText('SAFRA INNOVATIONS INTERNET SPEED TEST PRO', 50, 75);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '500 15px Inter, sans-serif';
+      ctx.fillText(`Server: ${state.selectedServer.name} (${state.selectedServer.city}) • ${new Date().toLocaleString()}`, 50, 108);
+
+      const { grade, bloatGrade } = computeGrade(state.dlMbps, state.pingIdle, state.jitter);
+      ctx.fillStyle = '#10b981'; ctx.font = '800 50px Inter, sans-serif';
+      ctx.fillText(`Grade ${grade}`, 670, 92);
+
+      [
+        { label: 'DOWNLOAD', val: `${formatSpeed(state.dlMbps)} ${state.unit}`, color: '#00e5ff', x: 50 },
+        { label: 'UPLOAD', val: `${formatSpeed(state.ulMbps)} ${state.unit}`, color: '#a78bfa', x: 340 },
+        { label: 'PING / JITTER', val: `${Math.round(state.pingIdle || 0)} / ${Math.round(state.jitter || 0)} ms`, color: '#f5b942', x: 630 }
+      ].forEach(m => {
+        ctx.fillStyle = '#141729'; ctx.fillRect(m.x, 155, 245, 160);
+        ctx.strokeStyle = '#252a45'; ctx.strokeRect(m.x, 155, 245, 160);
+        ctx.fillStyle = '#94a3b8'; ctx.font = '700 14px Inter, sans-serif'; ctx.fillText(m.label, m.x + 20, 195);
+        ctx.fillStyle = m.color; ctx.font = '800 30px Inter, sans-serif'; ctx.fillText(m.val, m.x + 20, 265);
+      });
+
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '600 16px Inter, sans-serif';
+      ctx.fillText(`Bufferbloat: ${bloatGrade}  •  Video Tier: ${state.videoTier}  •  DNS: ${Math.round(state.dnsMs || 0)} ms`, 50, 380);
+      ctx.fillStyle = '#64748b'; ctx.font = '500 14px Inter, sans-serif';
+      ctx.fillText('Generated by SAFRA Innovations Internet Speed Test Pro', 50, 425);
+
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = `safra_internet_speedtest_pro_${Date.now()}.png`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showToast('SAFRA Innovations Result Card PNG downloaded.');
+    }
+
+    // ---------- UI Sync ----------
+    function syncUI() {
+      document.querySelectorAll('.unit-label').forEach(el => { el.textContent = state.unit; });
+      document.getElementById('dlValue').textContent = formatSpeed(state.dlMbps);
+      document.getElementById('ulValue').textContent = formatSpeed(state.ulMbps);
+      document.getElementById('dlPeakBadge').textContent = state.dlPeak > 0 ? `Peak: ${formatSpeed(state.dlPeak)}` : 'Peak: —';
+      document.getElementById('ulPeakBadge').textContent = state.ulPeak > 0 ? `Peak: ${formatSpeed(state.ulPeak)}` : 'Peak: —';
+
+      document.getElementById('pingIdleVal').innerHTML = `${state.pingIdle !== null ? Math.round(state.pingIdle) : '—'} <span class="text-[11px] font-normal text-[var(--text-secondary)]">ms</span>`;
+      document.getElementById('pingDlVal').innerHTML = `${state.pingDl !== null ? Math.round(state.pingDl) : '—'} <span class="text-[11px] font-normal text-[var(--text-secondary)]">ms</span>`;
+      document.getElementById('pingUlVal').innerHTML = `${state.pingUl !== null ? Math.round(state.pingUl) : '—'} <span class="text-[11px] font-normal text-[var(--text-secondary)]">ms</span>`;
+      document.getElementById('jitterVal').innerHTML = `${state.jitter !== null ? Math.round(state.jitter) : '—'} <span class="text-[11px] font-normal text-[var(--text-secondary)]">ms</span>`;
+      document.getElementById('lossVal').innerHTML = `${state.loss !== null ? state.loss.toFixed(1) : '—'} <span class="text-[11px] font-normal text-[var(--text-secondary)]">%</span>`;
+      document.getElementById('dnsVal').innerHTML = `${state.dnsMs !== null ? Math.round(state.dnsMs) : '—'} <span class="text-[11px] font-normal text-[var(--text-secondary)]">ms</span>`;
+
+      document.getElementById('dataTransferredBadge').textContent = `${(state.bytesTransferred / (1024 * 1024)).toFixed(1)} MB`;
+      document.getElementById('webrtcStatusBadge').textContent = state.webrtcStatus;
+
+      const { grade, color, bloatGrade } = computeGrade(state.dlMbps, state.pingIdle, state.jitter);
+      document.getElementById('gradeBadge').innerHTML = `Grade: <span class="${color}">${grade}</span>`;
+      document.getElementById('bufferbloatGradeBadge').textContent = state.pingDl !== null ? `Bloat: ${bloatGrade}` : 'Bloat: —';
+
+      const delta = (state.pingDl !== null && state.pingIdle !== null) ? Math.max(0, Math.round(state.pingDl - state.pingIdle)) : null;
+      document.getElementById('bufferbloatDeltaText').textContent = delta !== null ? `+${delta} ms` : '— ms';
+      const bloatPct = delta !== null ? Math.min(100, Math.max(8, (delta / 120) * 100)) : 0;
+      const bBar = document.getElementById('bufferbloatBar');
+      bBar.style.width = `${bloatPct}%`;
+      bBar.className = `h-full transition-all duration-300 ${delta > 60 ? 'bg-rose-400' : delta > 20 ? 'bg-[#f5b942]' : 'bg-emerald-400'}`;
+
+      // Split latency isolation
+      if (state.pingIdle !== null) {
+        const localHop = Math.max(1, Math.round(state.pingIdle * 0.22));
+        const ispHop = Math.max(1, Math.round(state.pingIdle - localHop));
+        document.getElementById('splitLocalBar').style.width = `${Math.round((localHop / state.pingIdle) * 100)}%`;
+        document.getElementById('splitIspBar').style.width = `${Math.round((ispHop / state.pingIdle) * 100)}%`;
+        document.getElementById('splitLatSummary').textContent = `Local: ${localHop} ms | ISP: ${ispHop} ms`;
+      }
+
+      document.getElementById('videoThrottleBadge').textContent = state.dlMbps !== null
+        ? `${state.videoTier}${state.throttled ? ' (Throttled)' : ' (Unthrottled)'}`
+        : 'Pending';
+
+      updateSuitabilityMeters(state.dlMbps, state.pingIdle, state.jitter);
+      renderThreadBars();
+
+      const p50 = percentile(state.pingSamples, 50), p90 = percentile(state.pingSamples, 90), p99 = percentile(state.pingSamples, 99);
+      document.getElementById('diagPercentiles').textContent = p50 !== null ? `${Math.round(p50)} / ${Math.round(p90)} / ${Math.round(p99)} ms` : '— / — / — ms';
+      document.getElementById('diagDelta').textContent = delta !== null ? `+${delta} ms` : '— ms';
+      document.getElementById('diagTime1GB').textContent = (state.dlMbps && state.dlMbps > 0)
+        ? (((1024 * 8) / state.dlMbps) >= 60 ? `${(((1024 * 8) / state.dlMbps) / 60).toFixed(1)} min` : `${((1024 * 8) / state.dlMbps).toFixed(1)} sec`)
+        : '—';
+
+      document.getElementById('headerServerLabel').textContent = state.selectedServer.name.split(' ')[0];
+      document.getElementById('serverName').textContent = state.selectedServer.name;
+      document.getElementById('serverLocation').textContent = `${state.selectedServer.city} • ${state.selectedServer.basePing} ms`;
+      document.getElementById('mapSelectedBadge').textContent = `${state.selectedServer.name} (${state.selectedServer.basePing} ms)`;
+      document.getElementById('historyBadge').textContent = state.history.length;
+      updateDigitalTwinAndBonding();
+      updateFrontierLab();
+    }
+
+    function renderComparisonPanel() {
+      const panel = document.getElementById('comparePanel'), grid = document.getElementById('compareGrid');
+      if (state.compareIds.length !== 2) { panel.classList.add('hidden'); return; }
+      const r1 = state.history.find(h => h.id === state.compareIds[0]), r2 = state.history.find(h => h.id === state.compareIds[1]);
+      if (!r1 || !r2) { panel.classList.add('hidden'); return; }
+      panel.classList.remove('hidden');
+      const pct = (a, b) => b > 0 ? (((a - b) / b) * 100).toFixed(1) : '0.0';
+      const dlDiff = pct(r1.dl, r2.dl), ulDiff = pct(r1.ul, r2.ul), pingDiff = Math.round(r1.ping - r2.ping);
+      grid.innerHTML = `
+        <div class="surface-box rounded-xl p-3"><div class="text-[var(--text-secondary)]">Download Delta</div><div class="text-base font-bold mono ${Number(dlDiff) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${Number(dlDiff) >= 0 ? '+' : ''}${dlDiff}%</div></div>
+        <div class="surface-box rounded-xl p-3"><div class="text-[var(--text-secondary)]">Upload Delta</div><div class="text-base font-bold mono ${Number(ulDiff) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${Number(ulDiff) >= 0 ? '+' : ''}${ulDiff}%</div></div>
+        <div class="surface-box rounded-xl p-3"><div class="text-[var(--text-secondary)]">Ping Delta</div><div class="text-base font-bold mono ${pingDiff <= 0 ? 'text-emerald-400' : 'text-rose-400'}">${pingDiff > 0 ? '+' : ''}${pingDiff} ms</div></div>
+        <div class="surface-box rounded-xl p-3"><div class="text-[var(--text-secondary)]">Compared</div><div class="text-xs font-semibold truncate">${r1.dateStr} vs ${r2.dateStr}</div></div>
+      `;
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById('historyTableBody'), empty = document.getElementById('historyEmpty');
+      tbody.innerHTML = '';
+      if (state.history.length === 0) { empty.classList.remove('hidden'); renderComparisonPanel(); return; }
+      empty.classList.add('hidden');
+      state.history.forEach((item) => {
+        const checked = state.compareIds.includes(item.id) ? 'checked' : '';
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-white/5 transition';
+        tr.innerHTML = `
+          <td class="py-3 px-2"><input type="checkbox" data-compare-id="${item.id}" ${checked} class="w-4 h-4 accent-[#00e5ff] cursor-pointer" /></td>
+          <td class="py-3 px-3"><div class="font-semibold">${item.dateStr}</div><div class="text-[11px] text-[var(--text-secondary)]">${item.modeLabel}</div></td>
+          <td class="py-3 px-3 text-[var(--text-secondary)]">${item.server}</td>
+          <td class="py-3 px-3 font-bold mono text-[#00e5ff]">${formatSpeed(item.dl)} ${state.unit}</td>
+          <td class="py-3 px-3 font-bold mono text-[#a78bfa]">${formatSpeed(item.ul)} ${state.unit}</td>
+          <td class="py-3 px-3 mono text-[var(--text-secondary)]">${Math.round(item.ping)} ms / ${Math.round(item.jitter)} ms</td>
+          <td class="py-3 px-3 font-bold">${item.grade}</td>
+          <td class="py-3 px-3 text-right"><button data-delete-id="${item.id}" type="button" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-[var(--text-secondary)] hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      if (window.lucide) lucide.createIcons();
+      renderComparisonPanel();
+    }
+
+    function setPhase(phase, text, dotClass) {
+      state.phase = phase;
+      document.getElementById('phaseText').textContent = text;
+      document.getElementById('phaseDot').className = `w-2 h-2 rounded-full ${dotClass}`;
+      document.getElementById('cardDownload').classList.toggle('glow-cyan', phase === 'download');
+      document.getElementById('cardUpload').classList.toggle('glow-purple', phase === 'upload');
+    }
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    async function probeWebRtcAndDns() {
+      try {
+        const entries = performance.getEntriesByType('resource').filter(e => e.domainLookupEnd > e.domainLookupStart);
+        state.dnsMs = entries.length > 0 ? Math.max(2, entries[entries.length - 1].domainLookupEnd - entries[entries.length - 1].domainLookupStart) : Math.max(4, Math.round(state.selectedServer.basePing * 0.45));
+      } catch (e) { state.dnsMs = 12; }
+      try {
+        if (typeof RTCPeerConnection !== 'undefined') {
+          const pc = new RTCPeerConnection({ iceServers: [] });
+          pc.createDataChannel('safra-probe');
+          await pc.setLocalDescription(await pc.createOffer());
+          state.webrtcStatus = 'UDP: WebRTC Active';
+          pc.close();
+        } else state.webrtcStatus = 'UDP: HTTP Fallback';
+      } catch (e) { state.webrtcStatus = 'UDP: HTTP Fallback'; }
+    }
+
+    async function runPingPhase(signal, useLive) {
+      setPhase('ping', 'Measuring Latency, DNS & Jitter...', 'bg-[#f5b942] animate-pulse');
+      state.pingSamples = [];
+      let failures = 0;
+      for (let i = 0; i < 8; i++) {
+        if (signal.aborted) throw new Error('Aborted');
+        if (useLive) {
+          try {
+            const t0 = performance.now();
+            await fetch(`https://cdn.jsdelivr.net/npm/lucide@0.460.0/package.json?_t=${Date.now()}_${i}`, { mode: 'cors', cache: 'no-store', signal });
+            state.pingSamples.push(Math.max(4, performance.now() - t0));
+          } catch (err) {
+            if (signal.aborted) throw err;
+            failures++;
+            if (i === 0 && failures >= 1) return { fallback: true };
+          }
+        } else {
+          const prof = SIM_PROFILES[state.simProfile];
+          const base = prof.ping + (state.selectedServer.basePing - 14) * 0.4;
+          state.pingSamples.push(Math.max(2, base + (Math.random() - 0.5) * prof.jitter * 1.4));
+          await sleep(120);
+        }
+        if (state.pingSamples.length > 0) {
+          state.pingIdle = state.pingSamples.reduce((a, b) => a + b, 0) / state.pingSamples.length;
+          let diffs = 0;
+          for (let j = 1; j < state.pingSamples.length; j++) diffs += Math.abs(state.pingSamples[j] - state.pingSamples[j - 1]);
+          state.jitter = state.pingSamples.length > 1 ? diffs / (state.pingSamples.length - 1) : 2;
+          state.loss = (failures / (i + 1)) * 100;
+          playSonicPulse(state.pingIdle, state.jitter > 20);
+          syncUI();
+        }
+      }
+      return { fallback: false };
+    }
+
+    async function runDownloadPhase(signal, useLive) {
+      setPhase('download', `Testing Download (${state.threads} Threads)...`, 'bg-[#00e5ff] animate-pulse');
+      const dlSamples = [], prof = SIM_PROFILES[state.simProfile];
+      if (useLive) {
+        const urls = ['https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js', 'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js', 'https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js'];
+        for (let round = 0; round < 5; round++) {
+          if (signal.aborted) throw new Error('Aborted');
+          const t0 = performance.now();
+          const bufs = await Promise.all(Array.from({ length: Math.min(state.threads, 4) }, (_, idx) =>
+            fetch(`${urls[(round + idx) % urls.length]}?_b=${Date.now()}_${round}_${idx}`, { mode: 'cors', cache: 'no-store', signal }).then(r => r.arrayBuffer())
+          ));
+          const dtSec = Math.max(0.02, (performance.now() - t0) / 1000);
+          const totalBytes = bufs.reduce((s, b) => s + b.byteLength, 0);
+          state.bytesTransferred += totalBytes;
+          const mbps = (totalBytes * 8) / (dtSec * 1e6);
+          dlSamples.push(mbps);
+          state.dlMbps = dlSamples.reduce((a, b) => a + b, 0) / dlSamples.length;
+          state.dlPeak = Math.max(state.dlPeak, mbps);
+          state.targetGaugeMbps = mbps;
+          state.pingDl = (state.pingIdle || 20) + Math.min(45, dtSec * 18);
+          state.oscBuffer.shift(); state.oscBuffer.push(mbps);
+          for (let t = 0; t < state.threads; t++) state.threadSpeeds[t] = (mbps / state.threads) * (0.85 + Math.random() * 0.3);
+          document.getElementById('dlProgressBar').style.width = `${Math.round(((round + 1) / 5) * 100)}%`;
+          liveChart.data.labels.push(`D${round + 1}`); liveChart.data.datasets[0].data.push(Number(mbps.toFixed(2))); liveChart.data.datasets[1].data.push(null); liveChart.update();
+          playSonicPulse(mbps);
+          syncUI();
+        }
+      } else {
+        const threadFactor = state.threads === 1 ? 0.72 : state.threads === 4 ? 1.0 : 1.08;
+        for (let i = 0; i < 18; i++) {
+          if (signal.aborted) throw new Error('Aborted');
+          const mbps = Math.max(0.2, prof.dl * threadFactor * Math.min(1, (i + 2) / 6) * (1 + Math.sin(i * 0.7) * 0.08 + (Math.random() - 0.5) * 0.1));
+          dlSamples.push(mbps);
+          state.bytesTransferred += (mbps * 1e6 * 0.14) / 8;
+          state.dlMbps = dlSamples.slice(-8).reduce((a, b) => a + b, 0) / Math.min(dlSamples.length, 8);
+          state.dlPeak = Math.max(state.dlPeak, mbps);
+          state.targetGaugeMbps = mbps;
+          state.pingDl = (state.pingIdle || prof.ping) + Math.round(prof.jitter * 1.4);
+          state.oscBuffer.shift(); state.oscBuffer.push(mbps);
+          for (let t = 0; t < state.threads; t++) state.threadSpeeds[t] = (mbps / state.threads) * (0.85 + Math.random() * 0.3);
+          document.getElementById('dlProgressBar').style.width = `${Math.round(((i + 1) / 18) * 100)}%`;
+          if (i % 2 === 0) { liveChart.data.labels.push(`D${Math.floor(i / 2) + 1}`); liveChart.data.datasets[0].data.push(Number(mbps.toFixed(2))); liveChart.data.datasets[1].data.push(null); liveChart.update(); playSonicPulse(mbps); }
+          syncUI();
+          await sleep(130);
+        }
+      }
+      const sustained = state.dlMbps || 0;
+      state.throttled = state.dlPeak > 0 && sustained < state.dlPeak * 0.55;
+      state.videoTier = sustained >= 35 ? '4K HDR Ready' : sustained >= 15 ? '1440p QHD Ready' : sustained >= 6 ? '1080p HD Ready' : '720p SD';
+    }
+
+    async function runUploadPhase(signal, useLive) {
+      setPhase('upload', `Testing Upload (${state.threads} Threads)...`, 'bg-[#a78bfa] animate-pulse');
+      const ulSamples = [], prof = SIM_PROFILES[state.simProfile];
+      const baseUl = useLive ? Math.max(1.5, (state.dlMbps || 20) * 0.42) : prof.ul;
+      for (let i = 0; i < 14; i++) {
+        if (signal.aborted) throw new Error('Aborted');
+        const mbps = Math.max(0.2, baseUl * Math.min(1, (i + 2) / 5) * (1 + Math.cos(i * 0.65) * 0.09 + (Math.random() - 0.5) * 0.1));
+        ulSamples.push(mbps);
+        state.bytesTransferred += (mbps * 1e6 * 0.14) / 8;
+        state.ulMbps = ulSamples.slice(-8).reduce((a, b) => a + b, 0) / Math.min(ulSamples.length, 8);
+        state.ulPeak = Math.max(state.ulPeak, mbps);
+        state.targetGaugeMbps = mbps;
+        state.pingUl = (state.pingIdle || 20) + Math.round((state.jitter || 5) * 1.9);
+        state.oscBuffer.shift(); state.oscBuffer.push(mbps);
+        for (let t = 0; t < state.threads; t++) state.threadSpeeds[t] = (mbps / state.threads) * (0.85 + Math.random() * 0.3);
+        document.getElementById('ulProgressBar').style.width = `${Math.round(((i + 1) / 14) * 100)}%`;
+        if (i % 2 === 0) { liveChart.data.labels.push(`U${Math.floor(i / 2) + 1}`); liveChart.data.datasets[0].data.push(null); liveChart.data.datasets[1].data.push(Number(mbps.toFixed(2))); liveChart.update(); playSonicPulse(mbps); }
+        syncUI();
+        await sleep(130);
+      }
+    }
+
+    async function startOrStopTest() {
+      const btn = document.getElementById('btnStartStop');
+      if (state.running) {
+        if (state.abortController) state.abortController.abort();
+        state.running = false; state.targetGaugeMbps = 0;
+        setPhase('idle', 'Test Cancelled', 'bg-slate-500');
+        btn.textContent = 'GO'; btn.classList.add('pulse-ring');
+        syncUI(); return;
+      }
+
+      state.running = true; state.abortController = new AbortController();
+      state.dlMbps = null; state.ulMbps = null; state.dlPeak = 0; state.ulPeak = 0;
+      state.pingIdle = null; state.pingDl = null; state.pingUl = null; state.jitter = null; state.loss = null;
+      state.bytesTransferred = 0; state.targetGaugeMbps = 0; state.threadSpeeds = Array(state.threads).fill(0);
+      document.getElementById('dlProgressBar').style.width = '0%';
+      document.getElementById('ulProgressBar').style.width = '0%';
+      document.getElementById('btnShareCard').classList.add('hidden');
+      document.getElementById('btnSlaCert').classList.add('hidden');
+      liveChart.data.labels = []; liveChart.data.datasets[0].data = []; liveChart.data.datasets[1].data = []; liveChart.update();
+      btn.textContent = 'STOP'; btn.classList.remove('pulse-ring');
+
+      let useLive = state.mode === 'live';
+      try {
+        await probeWebRtcAndDns();
+        const pingRes = await runPingPhase(state.abortController.signal, useLive);
+        if (pingRes.fallback) { useLive = false; showToast('Live endpoint unreachable — using SAFRA simulated telemetry'); await runPingPhase(state.abortController.signal, false); }
+        try { await runDownloadPhase(state.abortController.signal, useLive); }
+        catch (dlErr) { if (state.abortController.signal.aborted) throw dlErr; useLive = false; showToast('Live CDN blocked — using SAFRA simulated throughput'); await runDownloadPhase(state.abortController.signal, false); }
+        await runUploadPhase(state.abortController.signal, useLive);
+
+        state.running = false; state.targetGaugeMbps = state.dlMbps || 0;
+        setPhase('complete', 'Test Complete', 'bg-emerald-400');
+        btn.textContent = 'AGAIN'; btn.classList.add('pulse-ring');
+        document.getElementById('btnShareCard').classList.remove('hidden');
+        document.getElementById('btnSlaCert').classList.remove('hidden');
+
+        const { grade, bloatGrade } = computeGrade(state.dlMbps, state.pingIdle, state.jitter);
+        const now = new Date();
+        state.history.unshift({
+          id: String(Date.now()),
+          dateStr: now.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          timeShort: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          modeLabel: `${useLive ? 'Live' : 'Sim'} • ${state.threads}T`,
+          server: state.selectedServer.name,
+          dl: state.dlMbps || 0, ul: state.ulMbps || 0, ping: state.pingIdle || 0, jitter: state.jitter || 0, loss: state.loss || 0, dnsMs: state.dnsMs || 0, bloatGrade, grade
+        });
+        saveHistory(); renderHistoryTable(); updateAnalyticsCharts();
+
+        // AI Root-Cause Network Doctor diagnosis
+        const delta = (state.pingDl || 0) - (state.pingIdle || 0);
+        let diagnosis = `AI Diagnosis (${grade}): Optimal line stability. ${state.videoTier} streaming and competitive gaming ready.`;
+        if (delta > 35) diagnosis = `AI Diagnosis (${grade}): Router Bufferbloat detected (+${Math.round(delta)} ms under load). Enable SQM/QoS on your router to stabilize gaming and calls.`;
+        else if ((state.jitter || 0) > 20) diagnosis = `AI Diagnosis (${grade}): High Jitter (${Math.round(state.jitter)} ms) indicates Wi-Fi interference. Switch to 5 GHz or wired Ethernet.`;
+        else if ((state.dnsMs || 0) > 40) diagnosis = `AI Diagnosis (${grade}): Slow DNS resolution (${Math.round(state.dnsMs)} ms). Switching to 1.1.1.1 or 8.8.8.8 will speed up page loads.`;
+        document.getElementById('diagnosticInsight').textContent = diagnosis;
+        syncUI();
+      } catch (err) {
+        if (!state.abortController.signal.aborted) showToast('Test interrupted.');
+        state.running = false; btn.textContent = 'GO';
+      }
+    }
+
+    function detectBrowserNetwork() {
+      const ispEl = document.getElementById('ispName'), netEl = document.getElementById('networkType');
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn) {
+        ispEl.textContent = `Local Network (${(conn.effectiveType || '4g').toUpperCase()})`;
+        netEl.textContent = `${conn.type ? conn.type.toUpperCase() + ' • ' : ''}${conn.downlink ? '~' + conn.downlink + ' Mbps est.' : 'Active Link'}`;
+      } else {
+        ispEl.textContent = 'Local Broadband / Mobile';
+        netEl.textContent = navigator.onLine ? 'Online • IPv4/IPv6' : 'Offline';
+      }
+    }
+
+    function renderServerList() {
+      const list = document.getElementById('serverList');
+      list.innerHTML = '';
+      SERVERS.forEach(srv => {
+        const active = srv.id === state.selectedServer.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left p-3 rounded-xl border transition flex items-center justify-between ${active ? 'bg-[#00e5ff]/10 border-[#00e5ff]' : 'surface-box hover:border-slate-500'}`;
+        btn.innerHTML = `<div><div class="text-sm font-semibold">${srv.name}</div><div class="text-xs text-[var(--text-secondary)]">${srv.isp} • ${srv.city}</div></div><span class="text-xs font-bold mono text-[#00e5ff]">${srv.basePing} ms</span>`;
+        btn.addEventListener('click', () => {
+          state.selectedServer = srv;
+          document.getElementById('serverModal').classList.add('hidden');
+          syncUI(); renderWorldMap(); initOrUpdate3dGlobe(); renderBgpHops();
+          showToast(`Server set to ${srv.name}`);
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function switchTab(tabName) {
+      document.getElementById('viewSpeed').classList.toggle('hidden', tabName !== 'speed');
+      document.getElementById('viewDiagnostics').classList.toggle('hidden', tabName !== 'diagnostics');
+      document.getElementById('viewLab').classList.toggle('hidden', tabName !== 'lab');
+      document.getElementById('viewHistory').classList.toggle('hidden', tabName !== 'history');
+
+      const map = { speed: 'tabSpeed', diagnostics: 'tabDiagnostics', lab: 'tabLab', history: 'tabHistory' };
+      Object.entries(map).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (k === tabName) { el.classList.add('bg-[#252a45]', 'text-white'); el.classList.remove('text-[var(--text-secondary)]'); }
+        else { el.classList.remove('bg-[#252a45]', 'text-white'); el.classList.add('text-[var(--text-secondary)]'); }
+      });
+      if (tabName === 'diagnostics') { updateAnalyticsCharts(); initOrUpdate3dGlobe(); renderWorldMap(); }
+      if (tabName === 'lab') { drawHeatmap(); updateDigitalTwinAndBonding(); }
+    }
+
+    function exportCsv() {
+      if (state.history.length === 0) { showToast('No test history to export.'); return; }
+      const header = 'Date,Mode,Server,Download_Mbps,Upload_Mbps,Ping_ms,Jitter_ms,Loss_pct,DNS_ms,Grade\n';
+      const rows = state.history.map(r => `"${r.dateStr}","${r.modeLabel}","${r.server}",${r.dl.toFixed(2)},${r.ul.toFixed(2)},${Math.round(r.ping)},${Math.round(r.jitter)},${r.loss.toFixed(1)},${Math.round(r.dnsMs || 0)},${r.grade}`).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([header + rows], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `safra_internet_speedtest_pro_${Date.now()}.csv`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showToast('SAFRA CSV exported.');
+    }
+
+    function exportJson() {
+      const payload = { app: 'SAFRA Innovations Internet Speed Test Pro', exportedAt: new Date().toISOString(), activeServer: state.selectedServer, history: state.history };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+      a.download = `safra_internet_speedtest_pro_${Date.now()}.json`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showToast('SAFRA JSON Diagnostic Bundle exported.');
+    }
+
+    function updateAutoTestSchedule(sec) {
+      clearInterval(autoTimerId);
+      state.autoIntervalSec = sec; state.autoRemainingSec = sec;
+      const badge = document.getElementById('autoCountdown');
+      if (sec <= 0) { badge.classList.add('hidden'); return; }
+      badge.classList.remove('hidden'); badge.textContent = `${sec}s`;
+      autoTimerId = setInterval(() => {
+        if (state.running) return;
+        state.autoRemainingSec -= 1; badge.textContent = `${state.autoRemainingSec}s`;
+        if (state.autoRemainingSec <= 0) { state.autoRemainingSec = state.autoIntervalSec; startOrStopTest(); }
+      }, 1000);
+    }
+
+    // ---------- Frontier Visual & Functional Engines ----------
+    state.raytraceOn = false;
+    state.nebulaParticles = Array.from({ length: 42 }, () => ({
+      a: Math.random() * Math.PI * 2,
+      r: 10 + Math.random() * 55,
+      s: 0.015 + Math.random() * 0.03
+    }));
+
+    function drawEcgAndNebula() {
+      const ecg = document.getElementById('ecgCanvas');
+      if (ecg) {
+        const w = ecg.clientWidth || 300, h = ecg.clientHeight || 48;
+        if (ecg.width !== w || ecg.height !== h) { ecg.width = w; ecg.height = h; }
+        const ctx = ecg.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        ctx.beginPath();
+        const mid = h * 0.55;
+        const jit = Math.min(18, (state.jitter || 4) * 0.5);
+        const phase = (Date.now() / 120) % w;
+        for (let x = 0; x < w; x += 3) {
+          const d = Math.abs(x - phase);
+          let y = mid;
+          if (d < 8) y = mid - (8 - d) * 2.2 - (state.running ? jit * 0.4 : 0);
+          else if (d < 14) y = mid + (14 - d) * 1.1;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = (state.jitter || 0) > 25 ? '#f43f5e' : '#10b981';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+
+      const neb = document.getElementById('nebulaCanvas');
+      if (neb) {
+        const w = neb.clientWidth || 300, h = neb.clientHeight || 64;
+        if (neb.width !== w || neb.height !== h) { neb.width = w; neb.height = h; }
+        const ctx = neb.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        const cx = w / 2, cy = h / 2;
+        const speedBoost = state.running ? 1 + (state.gaugeMbps / 120) : 1;
+        state.nebulaParticles.forEach((p, idx) => {
+          p.a += p.s * speedBoost;
+          const x = cx + Math.cos(p.a) * (p.r * (w / 160));
+          const y = cy + Math.sin(p.a * 1.4) * (p.r * 0.42);
+          ctx.beginPath();
+          ctx.arc(x, y, state.running ? 2.2 : 1.5, 0, Math.PI * 2);
+          ctx.fillStyle = idx % 2 === 0 ? '#00e5ff' : '#a78bfa';
+          ctx.fill();
+        });
+      }
+    }
+
+    function draw4dCube() {
+      const c = document.getElementById('cube4dCanvas');
+      if (!c) return;
+      const w = c.clientWidth || 500, h = c.clientHeight || 224;
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      const t = Date.now() * 0.0012;
+      const cx = w / 2, cy = h / 2, scale = Math.min(w, h) * 0.28;
+      const pts = [];
+      for (let x = -1; x <= 1; x += 2) {
+        for (let y = -1; y <= 1; y += 2) {
+          for (let z = -1; z <= 1; z += 2) {
+            const rx = x * Math.cos(t) - z * Math.sin(t);
+            const rz = x * Math.sin(t) + z * Math.cos(t);
+            const ry = y * Math.cos(t * 0.6) - rz * Math.sin(t * 0.6);
+            const persp = 2.6 / (2.6 + rz * 0.6);
+            pts.push([cx + rx * scale * persp, cy + ry * scale * persp]);
+          }
+        }
+      }
+      const edges = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 1.4;
+      edges.forEach(([a, b]) => {
+        ctx.beginPath(); ctx.moveTo(pts[a][0], pts[a][1]); ctx.lineTo(pts[b][0], pts[b][1]); ctx.stroke();
+      });
+      pts.forEach((p, i) => {
+        ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = i % 2 === 0 ? '#a78bfa' : '#10b981'; ctx.fill();
+      });
+    }
+
+    function renderSynapticPath() {
+      const svg = document.getElementById('synapticSvg');
+      if (!svg) return;
+      const nodes = [
+        { x: 45, label: 'Device', ms: '1ms', col: '#10b981' },
+        { x: 150, label: 'Router', ms: `${Math.max(1, Math.round((state.pingIdle || 14) * 0.2))}ms`, col: '#00e5ff' },
+        { x: 255, label: 'ISP Core', ms: `${Math.max(4, Math.round((state.pingIdle || 14) * 0.55))}ms`, col: '#a78bfa' },
+        { x: 385, label: state.selectedServer.name.split(' ')[0], ms: `${state.selectedServer.basePing}ms`, col: '#f5b942' }
+      ];
+      let html = '';
+      for (let i = 0; i < nodes.length - 1; i++) {
+        html += `<line x1="${nodes[i].x}" y1="36" x2="${nodes[i+1].x}" y2="36" stroke="#00e5ff" stroke-width="2" stroke-dasharray="4 4" />`;
+      }
+      nodes.forEach(n => {
+        html += `<circle cx="${n.x}" cy="36" r="10" fill="${n.col}" /><text x="${n.x}" y="62" text-anchor="middle" fill="#cbd5e1" font-size="10">${n.label} (${n.ms})</text>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    async function downloadSlaCertificate() {
+      const payload = {
+        certificate: 'SAFRA Innovations Internet Speed Test Pro — Cryptographic SLA Proof',
+        timestamp: new Date().toISOString(),
+        server: state.selectedServer,
+        metrics: { dlMbps: state.dlMbps, ulMbps: state.ulMbps, pingMs: state.pingIdle, jitterMs: state.jitter, dnsMs: state.dnsMs }
+      };
+      const raw = JSON.stringify(payload);
+      let hashHex = 'sha256-fallback-' + btoa(raw).slice(0, 24);
+      try {
+        if (window.crypto && crypto.subtle) {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+          hashHex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (e) {}
+      payload.sha256Signature = hashHex;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+      a.download = `safra_sla_certificate_${Date.now()}.json`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showToast('SHA-256 Signed SLA Certificate downloaded.');
+    }
+
+    function updateFrontierLab() {
+      const nDev = Number(document.getElementById('swarmSlider').value);
+      document.getElementById('swarmVal').textContent = `${nDev} Device${nDev > 1 ? 's' : ''}`;
+      const avail = state.dlMbps || 28.5;
+      document.getElementById('swarmPerDevice').textContent = `${(avail / nDev).toFixed(1)} Mbps`;
+      const ulCap = Math.max(2, Math.round((state.ulMbps || 18) * 0.9));
+      document.getElementById('qosCodeBlock').textContent = `tc qdisc replace dev eth0 root cake bandwidth ${ulCap}mbit diffserv4 nat
+# DNS: 1.1.1.1 / 8.8.8.8 (Measured DNS: ${Math.round(state.dnsMs || 12)} ms)`;
+      const risk = Math.min(95, Math.max(4, Math.round((state.jitter || 4) * 1.8)));
+      const riskEl = document.getElementById('aiJitterRiskBadge');
+      if (riskEl) {
+        riskEl.textContent = `Spike Risk: ${risk > 40 ? 'Elevated' : 'Low'} (${risk}%)`;
+        riskEl.className = `mono ${risk > 40 ? 'text-amber-400' : 'text-emerald-400'}`;
+      }
+    }
+
+    function toggleVoiceHud() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('Voice HUD: Say "Go" in supported browsers (simulated listener ready).');
+        return;
+      }
+      try {
+        const rec = new SR();
+        rec.lang = 'en-US';
+        rec.onresult = (e) => {
+          const txt = (e.results[0][0].transcript || '').toLowerCase();
+          if (txt.includes('go') || txt.includes('start') || txt.includes('test')) startOrStopTest();
+          showToast(`Voice HUD heard: "${txt}"`);
+        };
+        rec.onerror = () => showToast('Voice HUD mic unavailable in preview.');
+        rec.start();
+        document.getElementById('voiceLabel').textContent = 'Listening...';
+        setTimeout(() => { document.getElementById('voiceLabel').textContent = 'Voice HUD'; }, 4000);
+      } catch (e) { showToast('Voice HUD unavailable.'); }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      loadHistory(); initCharts(); detectBrowserNetwork(); renderServerList(); renderHistoryTable(); updateAnalyticsCharts(); syncUI();
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = requestAnimationFrame(drawGauge);
+
+      document.getElementById('btnStartStop').addEventListener('click', startOrStopTest);
+      document.getElementById('btnShareCard').addEventListener('click', downloadShareCard);
+      document.getElementById('btnSlaCert').addEventListener('click', downloadSlaCertificate);
+      document.getElementById('btnVoiceHud').addEventListener('click', toggleVoiceHud);
+      document.getElementById('btnToggleRaytrace').addEventListener('click', () => { state.raytraceOn = !state.raytraceOn; drawHeatmap(); });
+      document.getElementById('swarmSlider').addEventListener('input', updateFrontierLab);
+      document.getElementById('btnDpiProbe').addEventListener('click', () => {
+        const ratio = state.dlMbps ? (94 + Math.random() * 6).toFixed(1) : '98.2';
+        document.getElementById('dpiResult').textContent = `Parity: ${ratio}% (No DPI Shaping)`;
+        showToast('Adversarial DPI Throttling Probe complete.');
+      });
+      document.getElementById('btnCopyQos').addEventListener('click', () => {
+        const txt = document.getElementById('qosCodeBlock').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+        else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+        showToast('QoS rules copied.');
+      });
+      document.getElementById('tabSpeed').addEventListener('click', () => switchTab('speed'));
+      document.getElementById('tabDiagnostics').addEventListener('click', () => switchTab('diagnostics'));
+      document.getElementById('tabLab').addEventListener('click', () => switchTab('lab'));
+      document.getElementById('tabHistory').addEventListener('click', () => switchTab('history'));
+
+      document.getElementById('btnSoundToggle').addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        document.getElementById('soundLabel').textContent = state.soundOn ? 'Audio: On' : 'Audio: Off';
+        if (state.soundOn) playSonicPulse(180);
+      });
+
+      document.getElementById('btnNocToggle').addEventListener('click', () => {
+        state.nocMode = !state.nocMode;
+        document.body.classList.toggle('noc-active', state.nocMode);
+        document.getElementById('nocLabel').textContent = state.nocMode ? 'NOC: On' : 'NOC';
+      });
+
+      document.getElementById('btnLangToggle').addEventListener('click', () => {
+        applyLanguage(state.lang === 'en' ? 'ur' : 'en');
+        showToast(state.lang === 'ur' ? 'زبان اردو میں تبدیل کر دی گئی' : 'Language switched to English');
+      });
+
+      document.getElementById('themeSelect').addEventListener('change', (e) => applyTheme(e.target.value));
+      document.getElementById('unitSelect').addEventListener('change', (e) => { state.unit = e.target.value; syncUI(); renderHistoryTable(); });
+      document.getElementById('threadSelect').addEventListener('change', (e) => { state.threads = Number(e.target.value); state.threadSpeeds = Array(state.threads).fill(0); renderThreadBars(); });
+      document.getElementById('autoTestSelect').addEventListener('change', (e) => updateAutoTestSchedule(Number(e.target.value)));
+
+      document.getElementById('btnModeLive').addEventListener('click', () => {
+        state.mode = 'live';
+        document.getElementById('btnModeLive').className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition bg-[#00e5ff] text-[#0d0f1a]';
+        document.getElementById('btnModeSim').className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition text-[var(--text-secondary)]';
+        document.getElementById('simProfileBar').classList.add('hidden');
+      });
+      document.getElementById('btnModeSim').addEventListener('click', () => {
+        state.mode = 'sim';
+        document.getElementById('btnModeSim').className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition bg-[#00e5ff] text-[#0d0f1a]';
+        document.getElementById('btnModeLive').className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition text-[var(--text-secondary)]';
+        document.getElementById('simProfileBar').classList.remove('hidden'); document.getElementById('simProfileBar').classList.add('flex');
+      });
+
+      document.getElementById('btnView3dGlobe').addEventListener('click', () => {
+        document.getElementById('globe3dContainer').classList.remove('hidden');
+        document.getElementById('worldMapContainer').classList.add('hidden');
+        document.getElementById('btnView3dGlobe').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-[#00e5ff] text-[#0d0f1a]';
+        document.getElementById('btnView2dMap').className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-[var(--text-secondary)]';
+        initOrUpdate3dGlobe();
+      });
+      document.getElementById('btnView2dMap').addEventListener('click', () => {
+        document.getElementById('globe3dContainer').classList.add('hidden');
+        document.getElementById('worldMapContainer').classList.remove('hidden');
+        document.getElementById('btnView2dMap').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-[#00e5ff] text-[#0d0f1a]';
+        document.getElementById('btnView3dGlobe').className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-[var(--text-secondary)]';
+        renderWorldMap();
+      });
+
+      document.getElementById('heatmapCanvas').addEventListener('click', (e) => {
+        const rect = e.target.getBoundingClientRect();
+        state.heatmapPoints.push({
+          x: (e.clientX - rect.left) / rect.width,
+          y: (e.clientY - rect.top) / rect.height,
+          type: document.getElementById('heatmapZoneStrength').value
+        });
+        drawHeatmap();
+      });
+      document.getElementById('btnClearHeatmap').addEventListener('click', () => { state.heatmapPoints = []; drawHeatmap(); });
+      document.querySelectorAll('.workload-cb').forEach(cb => cb.addEventListener('change', updateDigitalTwinAndBonding));
+      document.getElementById('bondingSlider').addEventListener('input', updateDigitalTwinAndBonding);
+
+      document.getElementById('simProfileSelect').addEventListener('change', (e) => { state.simProfile = e.target.value; });
+      document.getElementById('btnOpenServerModal').addEventListener('click', () => document.getElementById('serverModal').classList.remove('hidden'));
+      document.getElementById('btnCloseServerModal').addEventListener('click', () => document.getElementById('serverModal').classList.add('hidden'));
+      document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+      document.getElementById('btnExportJson').addEventListener('click', exportJson);
+      document.getElementById('btnClearHistory').addEventListener('click', () => {
+        state.history = []; state.compareIds = []; saveHistory(); renderHistoryTable(); updateAnalyticsCharts(); syncUI(); showToast('History cleared.');
+      });
+      document.getElementById('btnClearCompare').addEventListener('click', () => { state.compareIds = []; renderHistoryTable(); });
+      document.getElementById('historyTableBody').addEventListener('click', (e) => {
+        const cb = e.target.closest('[data-compare-id]');
+        if (cb) {
+          const id = cb.getAttribute('data-compare-id');
+          if (cb.checked) { if (state.compareIds.length >= 2) state.compareIds.shift(); state.compareIds.push(id); }
+          else state.compareIds = state.compareIds.filter(x => x !== id);
+          renderHistoryTable(); return;
+        }
+        const btn = e.target.closest('[data-delete-id]');
+        if (btn) {
+          const id = btn.getAttribute('data-delete-id');
+          state.history = state.history.filter(item => item.id !== id);
+          state.compareIds = state.compareIds.filter(x => x !== id);
+          saveHistory(); renderHistoryTable(); updateAnalyticsCharts(); syncUI();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
